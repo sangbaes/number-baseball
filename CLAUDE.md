@@ -33,6 +33,7 @@ number-baseball/
 ├── bot-sdk/                      # 외부 개발자용 Bot SDK (Python)
 │   ├── sdk/                      # SDK 코어
 │   └── examples/                 # 전략 예제
+├── ti84/                         # TI-84 Plus CE Python 계산기 버전 (BASEBALL.py)
 ├── *.html                        # 멀티플레이어 웹 테스트 페이지
 ├── *.sh                          # 봇 실행 스크립트
 ├── firebase.json                 # Firebase 설정

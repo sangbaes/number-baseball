@@ -1,5 +1,26 @@
 # DEV_NOTES
 
+## 2026-11-28 — TI-84 Plus CE Python 버전
+
+### 완료한 작업
+- `ti84/BASEBALL.py` 신규 — 계산기용 솔로 숫자야구 (약 80줄, 표준 `random`만 사용)
+  - 규칙은 웹 `baseball-logic.js`와 동일: 0-9 중복 없는 3자리(맨 앞 0 허용), S/B 판정, 아무것도 안 맞으면 `-`
+  - 입력: 숫자 3자리, `q`/`Q` = 포기(정답 공개), 끝나면 `again? 1/0`
+  - 계산기 호환을 위해 ASCII만, f-string·`set`·`isdigit`·try/except 미사용, 한 줄 16자 이내
+  - 파일명 `BASEBALL` = 계산기 이름 제한(대문자 8자 이내)에 맞춤
+- CPython으로 로직 단위 테스트 + 입력 시나리오 테스트 통과 (실기기 테스트는 아직)
+
+### 계산기에 넣는 방법
+1. TI Connect CE(TI 공식, 무료) 설치 → USB로 계산기 연결
+2. Calculator Explorer에 `BASEBALL.py`를 드래그 → PY AppVar로 변환되어 전송됨
+3. 계산기: `[prgm]` → Python App → `BASEBALL` 선택 → Run
+
+### 다음에 할 일
+- 실기기에서 동작 확인 (특히 매번 첫 게임 정답이 같은지 — 기기 RNG 시드 문제 가능성)
+- 원하면: CPU 대전 모드(elimination 전략은 720 후보라 계산기에서도 가능), `ti_draw`로 그래픽 화면
+
+---
+
 ## 2026-06-11 — 다크 리스타일 + 사용설명서 + 웹 멀티플레이 활성화
 
 iOS 앱과 같은 GA4 속성으로 통합된 이후, 같은 날 세 가지 큰 작업을 묶어 진행.
