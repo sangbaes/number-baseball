@@ -26,6 +26,7 @@ struct RoomFlowView: View {
   // League result overlay
   @State private var showLeagueResult = false
   @State private var leaguePlayerWon = false
+  @State private var celebration = 0
   @State private var isProcessing = false
   @State private var keyGrantFailed = false
   @State private var leagueResultTask: Task<Void, Never>? = nil
@@ -196,6 +197,8 @@ struct RoomFlowView: View {
         .transition(.opacity.combined(with: .scale(scale: 0.9)))
       }
     }
+    .boardBackground()
+    .fireworks(trigger: celebration)
     .navigationTitle(loc.t("multi.title"))
     .navigationBarTitleDisplayMode(.inline)
     .navigationBarBackButtonHidden(true)
@@ -241,6 +244,8 @@ struct RoomFlowView: View {
     }
     .onChange(of: svc.outcome) { out in
       guard let out else { return }
+      // 정답을 맞혀 이겼을 때만 축하 (상대 이탈·부정으로 얻은 승리는 제외)
+      if out.type == "win", out.winnerId == myId { celebration += 1 }
       // Analytics
       switch out.type {
       case "draw":

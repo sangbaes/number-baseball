@@ -10,6 +10,9 @@ struct MainMenuView: View {
   @EnvironmentObject var loc: LocalizationManager
   @StateObject private var daily = DailyStore()
   @State private var showHowToPlay = false
+  @AppStorage(AppAppearance.storageKey) private var appearanceRaw = AppAppearance.system.rawValue
+
+  private var appearance: AppAppearance { AppAppearance(rawValue: appearanceRaw) ?? .system }
 
   var body: some View {
     NavigationStack {
@@ -18,6 +21,22 @@ struct MainMenuView: View {
 
           // ── Top Bar: Language Toggle + How to Play ──
           HStack {
+            // 화면 모드: 시스템 → 라이트 → 다크
+            Button {
+              appearanceRaw = appearance.next.rawValue
+            } label: {
+              Image(systemName: appearance.icon)
+                .font(.system(size: 18))
+                .frame(width: 24, height: 24)
+                .padding(8)
+                .background(
+                  RoundedRectangle(cornerRadius: 10)
+                    .fill(.ultraThinMaterial)
+                )
+            }
+            .accessibilityLabel(loc.t("menu.appearance"))
+            .accessibilityValue(loc.t("menu.appearance.\(appearance.rawValue)"))
+
             Spacer()
 
             NavigationLink {
@@ -81,8 +100,11 @@ struct MainMenuView: View {
 
           // ── Title ──
           VStack(spacing: 6) {
-            Text("⚾")
-              .font(.system(size: 52))
+            Image("icon_baseball")
+              .resizable()
+              .scaledToFit()
+              .frame(width: 104, height: 104)
+              .shadow(color: .black.opacity(0.18), radius: 10, y: 6)
             Text(loc.t("app.title"))
               .font(.system(size: 34, weight: .bold, design: .rounded))
             Text(loc.t("app.subtitle"))
@@ -121,7 +143,7 @@ struct MainMenuView: View {
                 FriendMatchView().environmentObject(svc).environmentObject(loc)
               } label: {
                 MenuCard(
-                  icon: "👥",
+                  icon: "icon_friends",
                   title: loc.t("menu.friends"),
                   desc: loc.t("menu.friends.desc")
                 )
@@ -133,7 +155,7 @@ struct MainMenuView: View {
                   .environmentObject(leaderboard)
               } label: {
                 MenuCard(
-                  icon: "🎯",
+                  icon: "icon_target",
                   title: loc.t("menu.solo"),
                   desc: loc.t("menu.solo.desc")
                 )
@@ -169,7 +191,7 @@ struct MainMenuView: View {
       )) {
         RoomFlowView().environmentObject(svc).environmentObject(loc).environmentObject(progression).environmentObject(leaderboard)
       }
-      .background(
+      .boardBackground(light:
         LinearGradient(
           colors: [
             Color(red: 0.91, green: 0.87, blue: 0.98),  // soft lavender
@@ -179,7 +201,6 @@ struct MainMenuView: View {
           startPoint: .topLeading,
           endPoint: .bottomTrailing
         )
-        .ignoresSafeArea()
       )
       .alert(loc.t("common.error"), isPresented: Binding(
         get: { svc.errorMessage != nil },
@@ -221,8 +242,10 @@ private struct DailyCard: View {
 
   var body: some View {
     HStack(spacing: 14) {
-      Text("📅")
-        .font(.system(size: 30))
+      Image("icon_calendar")
+        .resizable()
+        .scaledToFit()
+        .frame(width: 46, height: 46)
 
       VStack(alignment: .leading, spacing: 3) {
         Text(title)
@@ -271,8 +294,10 @@ private struct CPUBattleCard: View {
             )
           )
           .frame(width: 56, height: 56)
-        Text("🏆")
-          .font(.system(size: 28))
+        Image("icon_trophy")
+          .resizable()
+          .scaledToFit()
+          .frame(width: 46, height: 46)
       }
 
       VStack(alignment: .leading, spacing: 4) {
@@ -327,8 +352,10 @@ private struct MenuCard: View {
 
   var body: some View {
     VStack(spacing: 8) {
-      Text(icon)
-        .font(.system(size: 32))
+      Image(icon)
+        .resizable()
+        .scaledToFit()
+        .frame(height: 56)
       Text(title)
         .font(.system(size: 16, weight: .bold, design: .rounded))
         .foregroundStyle(.primary)
@@ -362,7 +389,7 @@ private struct HowToPlayView: View {
 
           // Goal
           sectionBlock(
-            icon: "🎯",
+            icon: "icon_target",
             title: loc.t("help.goal"),
             content: {
               Text(loc.t("help.goalDesc"))
@@ -420,6 +447,7 @@ private struct HowToPlayView: View {
         }
         .padding()
       }
+      .boardBackground()
       .navigationTitle(loc.t("help.title"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {

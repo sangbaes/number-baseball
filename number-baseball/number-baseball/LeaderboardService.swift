@@ -15,6 +15,28 @@ final class LeaderboardService: ObservableObject {
 
     private let db = Database.database().reference()
 
+    // MARK: - 주간 리셋
+    // 새 앱은 leaderboards/v2/{solo|league}/{주}/{uid} 에 기록한다. 주가 바뀌면 경로가 바뀌어 저절로 새 보드가 된다.
+    // 예전 앱은 leaderboards/solo, leaderboards/league 를 계속 쓰며, 새 앱은 그 경로를 읽지도 쓰지도 않는다.
+
+    private static let weekSeconds: TimeInterval = 7 * 24 * 3600
+    /// 1970-01-05(월) 00:00 UTC. 모든 기기가 같은 순간(월요일 00:00 UTC = 한국 09:00)에 넘어간다.
+    private static let firstMonday: TimeInterval = 4 * 24 * 3600
+
+    private static func weekIndex(_ date: Date) -> Int {
+        Int(floor((date.timeIntervalSince1970 - firstMonday) / weekSeconds))
+    }
+
+    static func weekKey(_ date: Date = Date()) -> String { "w\(weekIndex(date))" }
+
+    /// 이번 주 보드가 초기화되는 시각
+    static func nextReset(_ date: Date = Date()) -> Date {
+        Date(timeIntervalSince1970: firstMonday + Double(weekIndex(date) + 1) * weekSeconds)
+    }
+
+    private var soloRef: DatabaseReference { db.child("leaderboards/v2/solo/\(Self.weekKey())") }
+    private var leagueRef: DatabaseReference { db.child("leaderboards/v2/league/\(Self.weekKey())") }
+
     // MARK: - Solo Leaderboard
 
     /// Submit a solo score to Firebase (only if attempts <= threshold).
@@ -22,7 +44,7 @@ final class LeaderboardService: ObservableObject {
         guard attempts >= 1, attempts <= Self.soloExcellentThreshold else { return }
         guard let uid = Auth.auth().currentUser?.uid else { return }
 
-        let name = displayName.isEmpty ? "Anonymous" : displayName
+        let name = displayName.isEmpty ? "Anonymous" : String(displayName.prefix(30))
         let entry: [String: Any] = [
             "uid": uid,
             "displayName": name,
@@ -30,9 +52,14 @@ final class LeaderboardService: ObservableObject {
             "timestamp": ServerValue.timestamp(),
         ]
 
-        db.child("leaderboards/solo").childByAutoId().setValue(entry) { error, _ in
-            if let error {
-                print("[LeaderboardService] submitSoloScore failed: \(error)")
+        // 사용자당 한 줄: 이번 주 최고 기록보다 좋을 때만 바꾼다 (DB 규칙도 같은 조건을 검사한다).
+        let ref = soloRef.child(uid)
+        ref.observeSingleEvent(of: .value) { snap in
+            if let best = (snap.value as? [String: Any])?["attempts"] as? Int, best <= attempts { return }
+            ref.setValue(entry) { error, _ in
+                if let error {
+                    print("[LeaderboardService] submitSoloScore failed: \(error)")
+                }
             }
         }
     }
@@ -40,7 +67,7 @@ final class LeaderboardService: ObservableObject {
     /// Fetch top solo scores (fewest attempts first).
     func fetchSoloLeaderboard(limit: Int = 50) {
         isLoading = true
-        db.child("leaderboards/solo")
+        soloRef
             .queryOrdered(byChild: "attempts")
             .queryLimited(toFirst: UInt(limit))
             .observeSingleEvent(of: .value) { [weak self] snap in
@@ -66,9 +93,14 @@ final class LeaderboardService: ObservableObject {
                         ))
                     }
 
+                    // 같은 횟수면 먼저 기록한 사람이 위
+                    entries.sort { ($0.attempts, $0.timestamp) < ($1.attempts, $1.timestamp) }
                     self.soloEntries = entries
                     self.isLoading = false
                 }
+            } withCancel: { [weak self] error in
+                print("[LeaderboardService] fetch failed: \(error)")
+                Task { @MainActor in self?.isLoading = false }
             }
     }
 
@@ -77,8 +109,8 @@ final class LeaderboardService: ObservableObject {
     /// Update league leaderboard entry after winning a CPU league match.
     func updateLeagueEntry(level: Int, displayName: String) {
         guard let uid = Auth.auth().currentUser?.uid else { return }
-        let name = displayName.isEmpty ? "Anonymous" : displayName
-        let ref = db.child("leaderboards/league/\(uid)")
+        let name = displayName.isEmpty ? "Anonymous" : String(displayName.prefix(30))
+        let ref = leagueRef.child(uid)
 
         ref.observeSingleEvent(of: .value) { snap in
             var currentHighest = 0
@@ -122,7 +154,7 @@ final class LeaderboardService: ObservableObject {
     /// Fetch league leaderboard (highest level first, then most wins).
     func fetchLeagueLeaderboard(limit: Int = 50) {
         isLoading = true
-        db.child("leaderboards/league")
+        leagueRef
             .queryOrdered(byChild: "highestLevel")
             .queryLimited(toLast: UInt(limit))
             .observeSingleEvent(of: .value) { [weak self] snap in
@@ -165,6 +197,9 @@ final class LeaderboardService: ObservableObject {
                     self.leagueEntries = entries
                     self.isLoading = false
                 }
+            } withCancel: { [weak self] error in
+                print("[LeaderboardService] fetch failed: \(error)")
+                Task { @MainActor in self?.isLoading = false }
             }
     }
 }

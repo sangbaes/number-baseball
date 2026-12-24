@@ -214,6 +214,8 @@ struct DailyChallengeView: View {
 
   private var state: DailyState { store.state }
 
+  @State private var celebration = 0
+
   var body: some View {
     VStack(spacing: 0) {
       if state.isFinished {
@@ -248,6 +250,7 @@ struct DailyChallengeView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 8))
             }
             .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
+            .listRowBackground(Color.clear)
           }
         }
         .listStyle(.plain)
@@ -263,12 +266,15 @@ struct DailyChallengeView: View {
           deleteLabel: loc.t("keypad.delete"),
           onSubmit: {
             store.submit(guess)
+            if store.state.solved { celebration += 1 }
             GameAnalytics.guessSubmitted(attempt: state.guesses.count)
             guess = ""
           }
         )
       }
     }
+    .boardBackground()
+    .fireworks(trigger: celebration)
     .navigationTitle(loc.t("menu.daily"))
     .navigationBarTitleDisplayMode(.inline)
     .onAppear {

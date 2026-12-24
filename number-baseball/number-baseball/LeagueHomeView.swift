@@ -46,6 +46,7 @@ struct LeagueHomeView: View {
       .padding(.horizontal, 20)
       .padding(.bottom, 20)
     }
+    .boardBackground()
     .navigationTitle(loc.t("league.title"))
     .navigationBarTitleDisplayMode(.inline)
     .onAppear {

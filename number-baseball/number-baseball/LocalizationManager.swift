@@ -79,6 +79,10 @@ final class LocalizationManager: ObservableObject {
     "common.close": "Close",
     "keypad.exclude": "Rule out %@",
     "keypad.delete": "Delete",
+    "menu.appearance": "Appearance",
+    "menu.appearance.system": "System",
+    "menu.appearance.light": "Light",
+    "menu.appearance.dark": "Dark",
     "menu.daily": "Daily Puzzle",
     "menu.daily.new": "Everyone gets the same number today",
     "menu.daily.inProgress": "In progress · %d/%d",
@@ -277,6 +281,7 @@ final class LocalizationManager: ObservableObject {
 
     // Leaderboard
     "leaderboard.title": "Leaderboard",
+    "leaderboard.weekly": "This week · resets %@",
     "leaderboard.desc": "Top players",
     "leaderboard.solo": "Solo",
     "leaderboard.league": "League",
@@ -313,6 +318,10 @@ final class LocalizationManager: ObservableObject {
     "common.close": "닫기",
     "keypad.exclude": "%@ 제외 표시",
     "keypad.delete": "지우기",
+    "menu.appearance": "화면 모드",
+    "menu.appearance.system": "시스템 설정",
+    "menu.appearance.light": "라이트",
+    "menu.appearance.dark": "다크",
     "menu.daily": "오늘의 문제",
     "menu.daily.new": "오늘은 모두가 같은 숫자를 풉니다",
     "menu.daily.inProgress": "진행 중 · %d/%d",
@@ -511,6 +520,7 @@ final class LocalizationManager: ObservableObject {
 
     // Leaderboard
     "leaderboard.title": "리더보드",
+    "leaderboard.weekly": "이번 주 기록 · %@ 초기화",
     "leaderboard.desc": "최고의 플레이어",
     "leaderboard.solo": "솔로",
     "leaderboard.league": "리그",
@@ -547,6 +557,10 @@ final class LocalizationManager: ObservableObject {
     "common.close": "閉じる",
     "keypad.exclude": "%@を除外",
     "keypad.delete": "削除",
+    "menu.appearance": "外観",
+    "menu.appearance.system": "システム設定",
+    "menu.appearance.light": "ライト",
+    "menu.appearance.dark": "ダーク",
     "menu.daily": "今日の問題",
     "menu.daily.new": "今日はみんな同じ数字に挑戦",
     "menu.daily.inProgress": "挑戦中 · %d/%d",
@@ -745,6 +759,7 @@ final class LocalizationManager: ObservableObject {
 
     // Leaderboard
     "leaderboard.title": "ランキング",
+    "leaderboard.weekly": "今週の記録 · %@ リセット",
     "leaderboard.desc": "トッププレイヤー",
     "leaderboard.solo": "ソロ",
     "leaderboard.league": "リーグ",
@@ -781,6 +796,10 @@ final class LocalizationManager: ObservableObject {
     "common.close": "Cerrar",
     "keypad.exclude": "Descartar %@",
     "keypad.delete": "Borrar",
+    "menu.appearance": "Apariencia",
+    "menu.appearance.system": "Sistema",
+    "menu.appearance.light": "Claro",
+    "menu.appearance.dark": "Oscuro",
     "menu.daily": "Reto diario",
     "menu.daily.new": "Hoy todos resuelven el mismo número",
     "menu.daily.inProgress": "En curso · %d/%d",
@@ -976,6 +995,7 @@ final class LocalizationManager: ObservableObject {
 
     // Leaderboard
     "leaderboard.title": "Clasificación",
+    "leaderboard.weekly": "Esta semana · se reinicia %@",
     "leaderboard.desc": "Mejores jugadores",
     "leaderboard.solo": "Solo",
     "leaderboard.league": "Liga",

@@ -7,6 +7,7 @@ import UIKit
 /// - 제외한 숫자는 흐려지지만 여전히 누를 수 있다 (일부러 던지는 수를 막지 않는다).
 /// - 이미 고른 숫자는 강조되고 중복 입력되지 않는다.
 struct GuessKeypad: View {
+  @Environment(\.colorScheme) private var scheme
   @Binding var guess: String
   @Binding var excluded: Set<Character>
 
@@ -70,13 +71,10 @@ struct GuessKeypad: View {
           .minimumScaleFactor(0.6)
           .padding(.horizontal, 4)
       }
-      .foregroundStyle(canSubmit ? Color.white : Color(.tertiaryLabel))
+      .foregroundStyle(canSubmit ? Color.white : Color.white.opacity(0.7))
       .frame(maxWidth: .infinity)
       .frame(height: 2 * (Self.switchHeight + 4 + Self.keyHeight) + Self.rowSpacing)
-      .background(
-        RoundedRectangle(cornerRadius: 14, style: .continuous)
-          .fill(canSubmit ? Color.accentColor : Color(.systemGray5))
-      )
+      .background(keyImage(canSubmit ? "key_submit" : "key_submit_off"))
     }
     .buttonStyle(.plain)
     .disabled(!canSubmit)
@@ -141,7 +139,7 @@ struct GuessKeypad: View {
       .frame(width: 44, height: 48)
       .background(
         RoundedRectangle(cornerRadius: 10, style: .continuous)
-          .fill(Color(.systemBackground))
+          .fill(scheme == .dark ? Color.white.opacity(0.12) : Color(.systemBackground))
       )
       .overlay(
         RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -183,14 +181,7 @@ struct GuessKeypad: View {
           .foregroundStyle(keyForeground(isUsed: isUsed, isExcluded: isExcluded))
           .frame(maxWidth: .infinity)
           .frame(height: Self.keyHeight)
-          .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-              .fill(keyBackground(isUsed: isUsed, isExcluded: isExcluded))
-          )
-          .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-              .stroke(isUsed ? Color.accentColor.opacity(0.5) : .clear, lineWidth: 1.5)
-          )
+          .background(keyImage(keyImageName(isUsed: isUsed, isExcluded: isExcluded)))
       }
       .buttonStyle(.plain)
       .disabled(!isEnabled)
@@ -199,13 +190,20 @@ struct GuessKeypad: View {
   }
 
   private func keyForeground(isUsed: Bool, isExcluded: Bool) -> Color {
-    if isUsed { return .accentColor }
-    return isExcluded ? Color(.tertiaryLabel) : .primary
+    if isUsed { return Color(red: 0.05, green: 0.3, blue: 0.7) }
+    return isExcluded ? Color.black.opacity(0.35) : Color.black.opacity(0.85)
   }
 
-  private func keyBackground(isUsed: Bool, isExcluded: Bool) -> Color {
-    if isUsed { return Color.accentColor.opacity(0.15) }
-    return isExcluded ? Color(.systemGray5).opacity(0.5) : Color(.systemBackground)
+  private func keyImageName(isUsed: Bool, isExcluded: Bool) -> String {
+    if isUsed { return "key_used" }
+    return isExcluded ? "key_out" : "key_normal"
+  }
+
+  /// Blender 로 렌더한 키 그림을 9-slice 로 늘린다 (ArtSource/render_assets.py 의 KEY_R = 12).
+  private func keyImage(_ name: String) -> some View {
+    Image(name)
+      .resizable(capInsets: EdgeInsets(top: 15, leading: 15, bottom: 15, trailing: 15))
+      .shadow(color: .black.opacity(0.12), radius: 1.5, y: 1.5)
   }
 
   private func submit() {

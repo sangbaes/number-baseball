@@ -29,7 +29,10 @@
     "leaderboards": {
       "solo": {
         ".read": "auth != null",
-        ".indexOn": ["attempts", "timestamp"],
+        ".indexOn": [
+          "attempts",
+          "timestamp"
+        ],
         "$entryId": {
           ".write": "auth != null && newData.child('uid').val() === auth.uid && newData.child('attempts').val() >= 1 && newData.child('attempts').val() <= 7",
           ".validate": "newData.hasChildren(['uid', 'displayName', 'attempts', 'timestamp'])"
@@ -46,10 +49,39 @@
       },
       "league": {
         ".read": "auth != null",
-        ".indexOn": ["highestLevel", "totalWins"],
+        ".indexOn": [
+          "highestLevel",
+          "totalWins"
+        ],
         "$uid": {
           ".write": "auth != null && auth.uid === $uid",
           ".validate": "newData.hasChildren(['displayName', 'highestLevel', 'totalWins', 'updatedAt'])"
+        }
+      },
+      "v2": {
+        "solo": {
+          "$week": {
+            ".read": "auth != null",
+            ".indexOn": [
+              "attempts"
+            ],
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && $week.matches(/^w[0-9]+$/) && newData.exists() && (!data.exists() || newData.child('attempts').val() < data.child('attempts').val())",
+              ".validate": "newData.hasChildren(['uid', 'displayName', 'attempts', 'timestamp']) && newData.child('uid').val() === $uid && newData.child('displayName').isString() && newData.child('displayName').val().length <= 30 && newData.child('attempts').isNumber() && newData.child('attempts').val() >= 1 && newData.child('attempts').val() <= 7 && newData.child('timestamp').val() <= now"
+            }
+          }
+        },
+        "league": {
+          "$week": {
+            ".read": "auth != null",
+            ".indexOn": [
+              "highestLevel"
+            ],
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && $week.matches(/^w[0-9]+$/) && newData.exists()",
+              ".validate": "newData.hasChildren(['displayName', 'highestLevel', 'totalWins', 'updatedAt']) && newData.child('displayName').isString() && newData.child('displayName').val().length <= 30 && newData.child('highestLevel').isNumber() && newData.child('highestLevel').val() >= 1 && newData.child('highestLevel').val() <= 6 && newData.child('totalWins').isNumber() && newData.child('totalWins').val() >= 1"
+            }
+          }
         }
       }
     }

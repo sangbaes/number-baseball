@@ -61,12 +61,14 @@ struct YourApp: App {
   @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
   @StateObject private var loc = LocalizationManager()
   @StateObject private var authGate = AuthGate()
+  @AppStorage(AppAppearance.storageKey) private var appearanceRaw = AppAppearance.system.rawValue
 
   var body: some Scene {
     WindowGroup {
       if authGate.isReady {
         MainMenuView()
           .environmentObject(loc)
+          .preferredColorScheme(AppAppearance(rawValue: appearanceRaw)?.colorScheme)
       } else if let error = authGate.authError {
         VStack(spacing: 16) {
           Image(systemName: "wifi.exclamationmark")

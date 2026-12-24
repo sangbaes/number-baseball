@@ -13,6 +13,9 @@ struct SoloGameView: View {
     @State private var resultEmoji: String = "🎉"
     @State private var resultShareText: String = ""
     @State private var alertMessage: String?
+    @State private var answerRevealed = false
+    @State private var celebration = 0
+    @State private var resultPending = false
     @State private var excludedDigits: Set<Character> = []
     @Environment(\.dismiss) private var dismiss
     @State private var shouldDismissView = false
@@ -55,6 +58,7 @@ struct SoloGameView: View {
                                 .clipShape(RoundedRectangle(cornerRadius: 8))
                         }
                         .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
+                        .listRowBackground(Color.clear)
                     }
                 }
                 .listStyle(.plain)
@@ -65,19 +69,21 @@ struct SoloGameView: View {
                 excluded: $excludedDigits,
                 status: "\(attempts)/\(maxAttempts)",
                 submitTitle: loc.t("solo.guess"),
-                isEnabled: attempts < maxAttempts,
+                isEnabled: attempts < maxAttempts && !resultPending,
                 excludeLabel: { loc.t("keypad.exclude", $0) },
                 deleteLabel: loc.t("keypad.delete"),
                 onSubmit: submitGuess
             )
         }
+        .boardBackground()
+        .fireworks(trigger: celebration)
         .navigationTitle(loc.t("solo.title"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button(loc.t("solo.newGame")) { newGame() }
-                    Button(loc.t("solo.showAnswer")) { alertMessage = loc.t("solo.answer", answer) }
+                    Button(loc.t("solo.showAnswer")) { answerRevealed = true; alertMessage = loc.t("solo.answer", answer) }
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
@@ -153,11 +159,22 @@ struct SoloGameView: View {
                 resultTitle = loc.t("solo.winTitle")
                 resultDetail = loc.t("solo.winDetail", attempts, answer)
                 resultShareText = "\(loc.t("share.soloWin", attempts))\n\(AppConfig.appStoreURL)"
-                showResultModal = true
                 GameAnalytics.soloGameWon(attempts: attempts)
+                if answerRevealed {
+                    showResultModal = true
+                } else {
+                    // 불꽃놀이를 먼저 보여 주고 결과 창을 띄운다
+                    celebration += 1
+                    resultPending = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        resultPending = false
+                        showResultModal = true
+                    }
+                }
 
                 // Submit to leaderboard if excellent score
-                if attempts <= LeaderboardService.soloExcellentThreshold {
+                // 정답 보기를 쓴 판은 리더보드에 올리지 않는다
+                if !answerRevealed, attempts <= LeaderboardService.soloExcellentThreshold {
                     let savedName = UserDefaults.standard.string(forKey: "playerName") ?? ""
                     if savedName.isEmpty {
                         pendingLeaderboardAttempts = attempts
@@ -187,6 +204,7 @@ struct SoloGameView: View {
         attempts = 0
         history.removeAll()
         excludedDigits = []
+        answerRevealed = false
     }
 }
 

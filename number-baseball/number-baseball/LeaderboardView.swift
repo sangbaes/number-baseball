@@ -16,6 +16,14 @@ struct LeaderboardView: View {
 
     @State private var selectedTab: LeaderboardTab = .solo
 
+    /// 다음 초기화 시각을 기기 시간대로 표시 (예: "월 09:00")
+    private var resetText: String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: loc.language.rawValue)
+        f.setLocalizedDateFormatFromTemplate("EEEMMMdjm")
+        return f.string(from: LeaderboardService.nextReset())
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             Picker(loc.t("leaderboard.title"), selection: $selectedTab) {
@@ -24,7 +32,13 @@ struct LeaderboardView: View {
             }
             .pickerStyle(.segmented)
             .padding(.horizontal)
-            .padding(.vertical, 10)
+            .padding(.top, 10)
+            .padding(.bottom, 6)
+
+            Text(loc.t("leaderboard.weekly", resetText))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.bottom, 8)
 
             switch selectedTab {
             case .solo:
@@ -37,6 +51,7 @@ struct LeaderboardView: View {
                     .environmentObject(loc)
             }
         }
+        .boardBackground()
         .navigationTitle(loc.t("leaderboard.title"))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
@@ -99,6 +114,7 @@ private struct SoloLeaderboardTab: View {
                     loc: loc
                 )
                 .listRowInsets(EdgeInsets(top: 6, leading: 14, bottom: 6, trailing: 14))
+                .listRowBackground(Color.clear)
             }
         }
         .listStyle(.plain)
@@ -157,6 +173,7 @@ private struct LeagueLeaderboardTab: View {
                     loc: loc
                 )
                 .listRowInsets(EdgeInsets(top: 6, leading: 14, bottom: 6, trailing: 14))
+                .listRowBackground(Color.clear)
             }
         }
         .listStyle(.plain)

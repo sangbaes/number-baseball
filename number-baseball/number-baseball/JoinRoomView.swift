@@ -48,6 +48,7 @@ struct JoinRoomView: View {
         publicBrowseSection
       }
     }
+    .boardBackground()
     .navigationTitle(loc.t("join.title"))
     .navigationBarTitleDisplayMode(.inline)
     .onDisappear {
@@ -147,6 +148,7 @@ struct JoinRoomView: View {
       } else {
         List(svc.publicRooms) { room in
           PublicRoomRow(room: room, loc: loc)
+            .listRowBackground(Color.clear)
             .contentShape(Rectangle())
             .onTapGesture {
               guard !name.isEmpty else {

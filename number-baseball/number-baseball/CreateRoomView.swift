@@ -106,6 +106,7 @@ struct CreateRoomView: View {
       }
       .disabled(name.isEmpty || (isPublic && groupMode == .existingGroup && selectedGroupCode == nil))
     }
+    .boardBackground()
     .navigationTitle(loc.t("create.title"))
     .onChange(of: isPublic) { newValue in
       if newValue {

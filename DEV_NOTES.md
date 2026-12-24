@@ -32,6 +32,43 @@
 - 문구 20개 × 4개 언어 추가 (`menu.daily*`, `daily.*`, `friend.*`)
 - 검증(시뮬레이터): 메인 화면, 오늘의 문제 2수 만에 풀이 → 완료 카드, 친구와 대결 → 방 만들기 → 대기실 진입 확인. 규칙 배포 후 통계 줄("1 players today · average 2.0 tries", "You are #1 of 1") 표시 확인. 공유 시트·날짜 넘어감·실패 화면·영어 외 언어는 확인 안 함. 12-24 기록에 시뮬레이터 테스트 1건(2회)이 들어가 있음
 
+### 완료한 작업 3: Blender 로 만든 3D 그림 (coin-bounce 와 같은 방식)
+- `ArtSource/render_assets.py` — Blender(5.1) 스크립트 하나로 그림을 모두 렌더해 `Assets.xcassets/<이름>.imageset` 에 3x PNG 로 저장. 전체 렌더 약 6초
+  - 실행: `/Applications/Blender.app/Contents/MacOS/Blender -b --python ArtSource/render_assets.py` (일부만: 뒤에 `-- icon_baseball key_normal`)
+  - 아이콘 5종: `icon_baseball`(실밥 108땀), `icon_trophy`, `icon_calendar`, `icon_friends`, `icon_target`
+  - 키 5종: `key_normal`, `key_used`, `key_out`, `key_submit`, `key_submit_off`
+- `MultiplayerHomeView.swift` — 메인 화면의 이모지(⚾🏆📅👥🎯)를 렌더한 아이콘으로 교체
+- `GuessKeypad.swift` — 숫자 키와 제출 버튼 배경을 렌더한 키 그림으로 교체. 9-slice(`capInsets` 15pt)로 늘려 쓰므로 스크립트의 `KEY_R`(모서리 반지름 12)을 바꾸면 같이 고칠 것
+- 검증: 빌드 성공, 시뮬레이터(iPhone 17)에서 메인 화면과 혼자하기 키패드(입력·제외·제출 활성 상태) 확인. 다크 모드와 iPad 는 확인 안 함. 키 글자색을 고정색(검정 계열)으로 바꿨으므로 다크 모드에서 키패드 배경과의 조화는 확인 필요
+- 아직 이모지·기본 스타일인 곳: 리그 화면, 게임 기록 행, 결과 화면, 로비, 앱 아이콘
+
+### 완료한 작업 4: 다크 모드 = 칠판 배경
+- `ArtSource/make_chalkboard.py` — 칠판 바탕(얼룩·지우개 자국)에 흰 분필 낙서(지운 숫자, 스트라이크 존, 다이아몬드, 야구공, 3S!, OUT)를 그려 `chalkboard.imageset/chalkboard.jpg`(1290x2796) 생성. Pillow+numpy, 글꼴은 macOS 의 Chalkduster. 낙서 진하기는 `LEVEL`, 배치는 `SEED`
+- `Theme.swift` 신규 — `AppAppearance`(시스템/라이트/다크, UserDefaults `appAppearance`), `ChalkboardBackground`, `.boardBackground()`(다크일 때만 칠판을 깔고 목록·폼 기본 배경을 감춤)
+- `YourApp.swift` — 저장된 화면 모드를 `preferredColorScheme` 으로 적용
+- 메인 화면 왼쪽 위에 화면 모드 버튼 추가(누를 때마다 시스템 → 라이트 → 다크). 메인의 라벤더 배경은 라이트 전용으로 바뀜(이전에는 다크에서도 밝은 배경 위에 흰 글자가 나왔음)
+- `.boardBackground()` 적용: 메인, 혼자하기, 오늘의 문제, 대전(RoomFlow), 리그, 리더보드, 친구와 대결, 방 만들기, 방 참가, 사용법
+- 기록 목록 행은 `listRowBackground(.clear)`, 키패드 입력 칸은 다크에서 반투명
+- 검증(시뮬레이터, 다크): 메인, 혼자하기(기록 1줄+키패드), 오늘의 문제 완료 화면, 리그 목록, 리그 L1 대전 화면, 친구와 대결. 라이트로 되돌려 혼자하기가 이전과 같은지 확인. 리더보드·방 만들기·방 참가·사용법·결과 오버레이·iPad 는 다크에서 열어 보지 않음
+
+### 완료한 작업 5: 리더보드 주간 리셋 (새 경로 v2)
+- 결정: 예전 앱은 기존 경로(`leaderboards/solo`, `leaderboards/league`)를 그대로 쓰고, 새 앱은 빈 상태에서 새 정책으로 시작. 새 앱은 기존 경로를 읽지도 쓰지도 않음
+- 새 경로: `leaderboards/v2/solo/{주}/{uid}`, `leaderboards/v2/league/{주}/{uid}`. 주 키는 `w<번호>`(1970-01-05 월요일 00:00 UTC 부터 센 주 번호) → 매주 월요일 00:00 UTC(한국 09:00)에 경로가 바뀌어 서버 작업 없이 새 보드가 됨
+- 솔로: 사용자당 한 줄, 그 주 최고 기록만 유지(더 적은 횟수일 때만 덮어씀). 동점은 먼저 기록한 사람이 위
+- 리그: 그 주에 깬 최고 레벨과 그 주 승수
+- `LeaderboardService.swift` — `weekKey()`, `nextReset()`, 경로 변경, 이름 30자 제한, 읽기 실패 시 로딩 해제
+- `LeaderboardView.swift` — 탭 아래에 "이번 주 기록 · (다음 초기화 시각) 초기화" 표시(기기 시간대)
+- `database.rules.json` — `leaderboards/v2` 규칙 추가(본인 uid 만, 솔로는 1~7회이고 기존보다 좋을 때만, 삭제 불가). 12-24 배포 완료
+- 한계: 주 키와 시도 횟수는 기기가 보낸 값을 믿는다(시계를 바꾸거나 값을 조작하면 속일 수 있음). 지난 주 데이터는 지우지 않고 남음(용량은 작음)
+- 검증: 빌드 성공, 시뮬레이터에서 리더보드 화면에 "12월 28일 (월) 오전 9:00 초기화" 표시와 빈 상태 확인. 규칙 배포 후 솔로 2회 기록이 새 보드 1위("Tester", 나)로 표시되는 것 확인. 리그 보드 쓰기와 "더 좋을 때만 갱신"은 확인 안 함. 이번 주 솔로 보드에 시뮬레이터 테스트 기록 1건(Tester, 2회)이 있음 — 12-28 09:00 KST 에 자동으로 사라짐
+- 함께 고친 것: 혼자하기에서 "정답 보기"를 쓴 뒤 맞혀도 리더보드에 올라가던 문제 → 그 판은 등록하지 않음
+
+### 완료한 작업 6: 정답 축하 불꽃놀이
+- `Fireworks.swift` 신규 — `FireworksView`(Canvas + TimelineView, 7발, 약 3.6초, 터치를 막지 않음)와 `.fireworks(trigger:)`. 성공 진동 포함. "동작 줄이기"를 켠 기기에서는 진동만
+- 연결: 혼자하기 정답(정답 보기를 쓴 판 제외), 오늘의 문제 정답, 대전·리그에서 정답을 맞혀 이겼을 때(상대 이탈·부정 승리는 제외)
+- 혼자하기는 결과 창이 화면을 어둡게 덮으므로, 불꽃을 1.5초 먼저 보여 준 뒤 결과 창을 띄움(그동안 키패드 잠금)
+- 검증: 시뮬레이터 다크 모드에서 혼자하기를 실제로 풀어(012 → 120) 불꽃과 결과 창 순서 확인. 라이트 모드, 오늘의 문제, 대전 승리에서는 화면으로 확인 안 함(라이트는 흰 배경에서 안 보이지 않게 합성 방식을 나눠 둠)
+
 ### 알려진 문제 (이번 변경 이전부터)
 - 대전 화면 추측 목록의 행이 오른쪽으로 치우쳐 보임(iOS 26 시뮬레이터). 수정 전 빌드에서도 동일
 - 영어 "1 attempts" 단복수

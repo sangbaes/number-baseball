@@ -70,6 +70,7 @@ struct FriendMatchView: View {
         }
       }
     }
+    .boardBackground()
     .navigationTitle(loc.t("menu.friends"))
     .navigationBarTitleDisplayMode(.inline)
   }
