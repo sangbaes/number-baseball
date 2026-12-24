@@ -250,6 +250,7 @@ function endLeagueMatch(userWon) {
     const detail = document.getElementById('resultDetail');
 
     if (userWon) {
+        fireworks();
         emoji.textContent = '🏆';
         text.textContent = getText('league.winTitle');
         const nextLevel = Math.min(leagueState.level + 1, 5);

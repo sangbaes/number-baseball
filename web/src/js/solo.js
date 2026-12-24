@@ -77,6 +77,7 @@ function showSoloResult(won) {
     const detail = document.getElementById('resultDetail');
 
     if (won) {
+        fireworks();
         emoji.textContent = '🎉';
         text.textContent = getText('soloWinTitle');
         detail.textContent = getText('soloWinDetail', { attempts: attempts, answer: answer });

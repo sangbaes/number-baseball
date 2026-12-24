@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/classroom.css?v=1.1">
+    <link rel="stylesheet" href="css/classroom.css?v=1.2">
 
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
@@ -24,6 +24,7 @@
     <section id="landing" class="screen center">
         <h1 class="chalk" data-t="title"></h1>
         <p class="sub" data-t="landingSub"></p>
+        <input id="titleInput" maxlength="20" autocomplete="off" spellcheck="false">
         <button id="btnOpen" class="btn primary big" data-t="openClass"></button>
         <div id="myRooms" class="myRooms"></div>
         <div class="joinBox">
@@ -67,6 +68,7 @@
             <div class="rosterPane">
                 <h2 class="chalk" id="rosterTitle"></h2>
                 <p class="hint" id="rosterHint"></p>
+                <input id="linkBox" class="linkBox hidden" readonly>
                 <div id="roster" class="chips"></div>
             </div>
         </div>
@@ -133,6 +135,6 @@
 
     <script src="js/firebase-config.js?v=4.8"></script>
     <script src="js/qr.js?v=1.0"></script>
-    <script src="js/classroom.js?v=1.1"></script>
+    <script src="js/classroom.js?v=1.2"></script>
 </body>
 </html>

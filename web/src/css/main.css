@@ -4,23 +4,23 @@
    selectors and event hooks keep working without edits. */
 
 :root {
-    --bg-deep: #04091A;
-    --bg-mid: #080F24;
-    --bg-card: #0C1530;
-    --bg-card-hover: #111D3B;
-    --cyan: #3DFFD0;
-    --cyan-dim: rgba(61, 255, 208, 0.12);
-    --cyan-border: rgba(61, 255, 208, 0.2);
-    --gold: #E8B84B;
-    --gold-dim: rgba(232, 184, 75, 0.12);
-    --gold-border: rgba(232, 184, 75, 0.3);
+    --bg-deep: #1e322b;
+    --bg-mid: rgba(0, 0, 0, 0.26);
+    --bg-card: rgba(0, 0, 0, 0.22);
+    --bg-card-hover: rgba(255, 255, 255, 0.08);
+    --cyan: #ffd24a;
+    --cyan-dim: rgba(255, 210, 74, 0.12);
+    --cyan-border: rgba(255, 210, 74, 0.2);
+    --gold: #ffab6b;
+    --gold-dim: rgba(255, 171, 107, 0.12);
+    --gold-border: rgba(255, 171, 107, 0.3);
     --red: #ff6b8a;
-    --green: #4CAF50;
-    --text-primary: #EAF0FF;
-    --text-secondary: #7D93BF;
-    --text-muted: #3D4F75;
-    --border: rgba(255, 255, 255, 0.07);
-    --border-strong: rgba(255, 255, 255, 0.15);
+    --green: #6fdc8c;
+    --text-primary: #f3f1e7;
+    --text-secondary: rgba(243, 241, 231, 0.68);
+    --text-muted: rgba(243, 241, 231, 0.42);
+    --border: rgba(255, 255, 255, 0.16);
+    --border-strong: rgba(255, 255, 255, 0.28);
     --radius: 12px;
     --radius-sm: 8px;
     --radius-xs: 6px;
@@ -57,8 +57,8 @@ body::before {
     position: fixed;
     inset: 0;
     background-image:
-        linear-gradient(rgba(61, 255, 208, 0.025) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(61, 255, 208, 0.025) 1px, transparent 1px);
+        linear-gradient(rgba(255, 210, 74, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 210, 74, 0.025) 1px, transparent 1px);
     background-size: 48px 48px;
     pointer-events: none;
     z-index: 0;
@@ -72,7 +72,7 @@ body::after {
     left: -10%;
     width: 600px;
     height: 600px;
-    background: radial-gradient(circle, rgba(61, 255, 208, 0.06), transparent 70%);
+    background: radial-gradient(circle, rgba(255, 210, 74, 0.06), transparent 70%);
     filter: blur(120px);
     pointer-events: none;
     z-index: 0;
@@ -94,7 +94,7 @@ body::after {
     content: '';
     position: absolute;
     inset: 0;
-    background: radial-gradient(circle at 30% 0%, rgba(61, 255, 208, 0.04), transparent 60%);
+    background: radial-gradient(circle at 30% 0%, rgba(255, 210, 74, 0.04), transparent 60%);
     border-radius: var(--radius);
     pointer-events: none;
 }
@@ -117,7 +117,7 @@ h1 {
     margin-bottom: 8px;
     font-size: 36px;
     font-weight: 700;
-    font-family: 'Cormorant Garamond', serif;
+    font-family: 'Gaegu', 'Cormorant Garamond', serif;
     letter-spacing: -0.01em;
     line-height: 1.1;
     position: relative;
@@ -304,8 +304,8 @@ h1 {
 }
 
 .copy-btn:hover {
-    background: rgba(61, 255, 208, 0.2);
-    border-color: rgba(61, 255, 208, 0.4);
+    background: rgba(255, 210, 74, 0.2);
+    border-color: rgba(255, 210, 74, 0.4);
 }
 
 /* ---------- Inputs ---------- */
@@ -367,7 +367,7 @@ h1 {
 
 .btn-primary:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(61, 255, 208, 0.25);
+    box-shadow: 0 8px 24px rgba(255, 210, 74, 0.25);
 }
 
 .btn-primary:active:not(:disabled) {
@@ -404,12 +404,12 @@ h1 {
 
 .player-card.me {
     border-color: var(--cyan-border);
-    background: linear-gradient(135deg, var(--bg-mid), rgba(61, 255, 208, 0.04));
+    background: linear-gradient(135deg, var(--bg-mid), rgba(255, 210, 74, 0.04));
 }
 
 .player-card.opponent {
     border-color: var(--gold-border);
-    background: linear-gradient(135deg, var(--bg-mid), rgba(232, 184, 75, 0.04));
+    background: linear-gradient(135deg, var(--bg-mid), rgba(255, 171, 107, 0.04));
 }
 
 .player-name {
@@ -421,7 +421,7 @@ h1 {
 }
 
 .player-attempts {
-    font-family: 'Cormorant Garamond', serif;
+    font-family: 'Gaegu', 'Cormorant Garamond', serif;
     font-size: 32px;
     font-weight: 700;
     color: var(--cyan);
@@ -599,7 +599,7 @@ h1 {
     transform: translateX(-50%);
     width: 400px;
     height: 300px;
-    background: radial-gradient(circle, rgba(61, 255, 208, 0.08), transparent 70%);
+    background: radial-gradient(circle, rgba(255, 210, 74, 0.08), transparent 70%);
     pointer-events: none;
 }
 
@@ -611,7 +611,7 @@ h1 {
 }
 
 .modal-text {
-    font-family: 'Cormorant Garamond', serif;
+    font-family: 'Gaegu', 'Cormorant Garamond', serif;
     font-size: 28px;
     font-weight: 700;
     color: var(--text-primary);
@@ -644,7 +644,7 @@ h1 {
     display: inline-block;
     width: 20px;
     height: 20px;
-    border: 2px solid rgba(61, 255, 208, 0.15);
+    border: 2px solid rgba(255, 210, 74, 0.15);
     border-top: 2px solid var(--cyan);
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
@@ -792,7 +792,7 @@ h1 {
 }
 
 .help-title {
-    font-family: 'Cormorant Garamond', serif;
+    font-family: 'Gaegu', 'Cormorant Garamond', serif;
     font-size: 26px;
     font-weight: 700;
     text-align: center;
@@ -980,4 +980,66 @@ h1 {
     .input-group input::placeholder {
         letter-spacing: 10px;
     }
+}
+
+
+/* ═══════════ v4.9 칠판 테마 (iOS 앱의 다크 모드와 같은 모습) ═══════════ */
+body {
+    background: #1e322b url("../assets/chalkboard.jpg") center / cover fixed no-repeat;
+}
+body::before, body::after, .container::before { display: none; }
+.container { box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25); }
+
+h1 { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 44px; letter-spacing: 0.04em; }
+.title-icon { width: 52px; height: 52px; }
+.section-desc { text-align: center; color: var(--text-secondary); margin-bottom: 20px; font-size: 14px; }
+.share-text { font-size: 12px; color: var(--text-muted); margin-bottom: 10px; }
+#turnInfo, #leagueTurnInfo { text-align: center; padding: 10px; margin-bottom: 15px; border-radius: 10px; background: rgba(0, 0, 0, 0.25); }
+.last-guess { margin-top: 8px; font-size: 12px; }
+
+/* 메뉴: 렌더링한 아이콘, 가로형 카드 */
+.mode-btn { display: block; text-decoration: none; }
+.mode-btn img.icon { width: 52px; height: 52px; margin: 0 auto 8px; display: block; }
+.mode-row { display: flex; align-items: center; gap: 16px; text-align: left; margin-bottom: 14px; padding: 16px 20px; }
+.mode-row img.icon { margin: 0; width: 58px; height: 58px; flex: none; }
+.mode-row .title { font-size: 18px; }
+.mode-class { border-style: dashed; }
+
+/* 전용 키패드 */
+.kpad { margin-bottom: 18px; padding: 12px; border-radius: var(--radius); background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border); font-family: 'Syne', system-ui, sans-serif; letter-spacing: 0; user-select: none; -webkit-user-select: none; }
+.kentry { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.kside, .kdel { width: 56px; }
+.kslots { display: flex; gap: 8px; }
+.kslots i { width: 48px; height: 52px; border-radius: 10px; border: 2px solid var(--border); background: rgba(255, 255, 255, 0.08); display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 26px; font-weight: 800; color: var(--text-primary); font-family: 'JetBrains Mono', ui-monospace, monospace; }
+.kslots i.cur { border-color: var(--cyan); }
+.kdel { height: 44px; background: transparent; border: 0; color: var(--text-primary); font-size: 24px; cursor: pointer; }
+.kkeys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.ksw { height: 20px; display: flex; justify-content: center; align-items: center; cursor: pointer; }
+.ksw i { width: 30px; height: 14px; border-radius: 7px; background: rgba(255, 255, 255, 0.22); position: relative; }
+.ksw i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; transition: left 0.15s; }
+.ksw.on i { background: var(--red); }
+.ksw.on i::after { left: 18px; }
+.kkey { width: 100%; font-family: inherit; font-size: 24px; font-weight: 800; height: 48px; border-radius: 12px; border: 0; cursor: pointer; color: #1b1d22; background: linear-gradient(#f4f5f7, #d5d8de); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); touch-action: manipulation; }
+.kkey:active { transform: translateY(1px); box-shadow: none; }
+.kkey.used { background: linear-gradient(#cfe4ff, #a9cdf5); color: #0d3f8a; }
+.kkey.out { background: linear-gradient(#b9bcc4, #9da1aa); color: rgba(0, 0, 0, 0.4); text-decoration: line-through; }
+.kkey.ksubmit { grid-column: 4; grid-row: 2 / span 2; height: auto; margin-top: 20px; background: linear-gradient(#49aef5, #1f7fd6); color: #fff; font-size: 16px; }
+.kkey.ksubmit:disabled { background: linear-gradient(#aeb2ba, #8f939c); color: rgba(255, 255, 255, 0.7); cursor: default; }
+.kkeys.locked .kkey:not(.ksubmit) { opacity: 0.45; }
+
+/* 불꽃놀이: 결과 창 위에 그린다 */
+#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2000; }
+
+@media (max-width: 480px) {
+    h1 { font-size: 36px; }
+    .title-icon { width: 42px; height: 42px; }
+}
+
+.modal { background: rgba(10, 20, 16, 0.78); }
+.modal-content { background: #22382f; border-color: var(--border-strong); }
+.kkey, .kslots i { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+@media (max-width: 480px) {
+    /* 키패드가 한 화면에 들어오도록 두 선수 카드를 나란히 둔다 */
+    .players-status { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .player-card { padding: 10px 12px; }
 }

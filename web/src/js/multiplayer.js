@@ -316,6 +316,7 @@ function showMultiResult(won, myAttempts, opponentAttempts) {
     const detail = document.getElementById('resultDetail');
 
     if (won) {
+        fireworks();
         emoji.textContent = '🎉';
         text.textContent = getText('winTitle');
         detail.textContent = getText('winDetail', { attempts: myAttempts });

@@ -3,7 +3,9 @@
 
 const translations = {
     ko: {
-        mainTitle: "🎮 숫자야구",
+        mainTitle: "숫자야구",
+        classModeTitle: "교실 모드",
+        classModeDesc: "반 전체가 같은 문제를 동시에",
         mainSubtitle: "게임 모드를 선택하세요",
         createRoomTitle: "방 만들기",
         createRoomDesc: "친구를 초대하세요",
@@ -112,7 +114,9 @@ const translations = {
         helpCloseBtn: "닫기"
     },
     en: {
-        mainTitle: "🎮 Number Baseball",
+        mainTitle: "Number Baseball",
+        classModeTitle: "Classroom",
+        classModeDesc: "The whole class, one puzzle, same time",
         mainSubtitle: "Choose game mode",
         createRoomTitle: "Create Room",
         createRoomDesc: "Invite friends",
@@ -237,6 +241,8 @@ function updateTexts() {
     const t = translations[currentLang];
     document.getElementById('mainTitle').textContent = t.mainTitle;
     document.getElementById('mainSubtitle').textContent = t.mainSubtitle;
+    document.getElementById('classModeTitle').textContent = t.classModeTitle;
+    document.getElementById('classModeDesc').textContent = t.classModeDesc;
     document.getElementById('createRoomTitle').textContent = t.createRoomTitle;
     document.getElementById('createRoomDesc').textContent = t.createRoomDesc;
     document.getElementById('joinRoomTitle').textContent = t.joinRoomTitle;

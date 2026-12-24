@@ -33,8 +33,8 @@ const TEXT = {
     landingSub: ['모두 같은 문제를 동시에 풀어요', 'One puzzle, the whole class, at the same time'],
     openClass: ['내 교실 만들기 (선생님)', 'Create my classroom (teacher)'],
     resume: ['내 교실 열기 · {0}', 'Open my classroom · {0}'],
-    askTitle: ['교실 이름을 적어 주세요 (예: 3학년 2반)', 'Name your classroom (e.g. Class 3-2)'],
-    created: ['교실을 만들었어요. 선생님용 링크를 복사해 즐겨찾기에 넣어 두세요. 이 링크가 있어야 다른 컴퓨터에서도 이 교실의 선생님이 될 수 있어요.', 'Classroom created. Copy the teacher link and bookmark it: it is what makes you the teacher of this room on any computer.'],
+    askTitle: ['교실 이름 (예: 3학년 2반)', 'Classroom name (e.g. Class 3-2)'],
+    created: ['교실을 만들었어요. "선생님용 링크 복사"로 링크를 받아 즐겨찾기에 넣어 두세요.', 'Classroom created. Use "Copy teacher link" and bookmark the link.'],
     badLink: ['선생님용 링크가 올바르지 않아요', 'This teacher link is not valid'],
     openSession: ['새 수업 열기', 'Open a new session'],
     copyLink: ['선생님용 링크 복사', 'Copy teacher link'],
@@ -65,8 +65,9 @@ const TEXT = {
     tries: ['{0}번', '{0} tries'],
     sec: ['{0}초', '{0}s'],
     replayOf: ['{0}의 풀이', "{0}'s path"],
-    confirmKick: ['"{0}" 을(를) 내보낼까요?', 'Remove "{0}"?'],
-    confirmClose: ['수업을 끝낼까요? 점수는 다음 수업을 열 때까지 남아 있어요.', 'End this session? Scores stay until you open the next one.'],
+    confirmKick: ['"{0}" 을(를) 내보내려면 한 번 더 누르세요', 'Tap again to remove "{0}"'],
+    confirmClose: ['수업을 끝내려면 한 번 더 누르세요 (점수는 다음 수업을 열 때까지 남아요)', 'Tap again to end this session (scores stay until the next one)'],
+    linkShown: ['자동 복사가 안 돼요. 아래 링크를 직접 복사하세요.', 'Could not copy automatically. Copy the link below.'],
     enterName: ['이름(별명)을 적어 주세요', 'Type your name or nickname'],
     namePh: ['이름', 'Name'],
     enter: ['들어가기', 'Enter'],
@@ -103,9 +104,16 @@ let offset = 0;
 const now = () => Date.now() + offset;
 const TS = firebase.database.ServerValue.TIMESTAMP;
 
-function toast(msg) {
+function toast(msg, ms) {
     const e = $('toast'); e.textContent = msg; show(e, true);
-    clearTimeout(toast.h); toast.h = setTimeout(() => show(e, false), 2200);
+    clearTimeout(toast.h); toast.h = setTimeout(() => show(e, false), ms || 2200);
+}
+// 확인 창 대신 "한 번 더 누르기". 브라우저의 confirm/prompt/alert 는 앱 안 브라우저나
+// 일부 환경에서 막혀 있어 쓰지 않는다.
+const armed = {};
+function twoTap(key, msg, fn) {
+    if (armed[key] && Date.now() - armed[key] < 4000) { delete armed[key]; return fn(); }
+    armed[key] = Date.now(); toast(msg, 4000);
 }
 function strikeBall(answer, guess) {
     let s = 0, b = 0;
@@ -171,7 +179,7 @@ const Teacher = {
 
     // 새 교실 만들기: 코드와 열쇠를 정하고, 이 계정을 선생님으로 등록한다
     async create() {
-        const title = (prompt(t('askTitle'), '') || '').trim().slice(0, 20);
+        const title = $('titleInput').value.trim().slice(0, 20);
         for (let i = 0; i < 6; i++) {
             const code = this.randomString(5, CODE_CHARS);
             const key = this.randomString(28, 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789');
@@ -180,7 +188,7 @@ const Teacher = {
             await database.ref(`classes/${code}/meta`).set({ title, createdAt: TS, state: 'idle', round: 0, session: 0 });
             this.remember(code, key);
             await this.attach(code, key);
-            alert(t('created'));
+            toast(t('created'), 7000);
             return;
         }
         toast(t('error'));
@@ -209,10 +217,10 @@ const Teacher = {
         $('btnStart').onclick = () => this.startRound();
         $('btnNext').onclick = () => this.startRound();
         $('btnEndRound').onclick = () => this.endRound();
-        $('btnClose').onclick = () => { if (confirm(t('confirmClose'))) this.ref.child('meta/state').set('idle'); };
+        $('btnClose').onclick = () => twoTap('close', t('confirmClose'), () => this.ref.child('meta/state').set('idle'));
         $('btnCopyLink').onclick = async () => {
             try { await navigator.clipboard.writeText(this.teacherLink()); toast(t('copied')); }
-            catch (e) { prompt(t('copyLink'), this.teacherLink()); }
+            catch (e) { const b = $('linkBox'); b.value = this.teacherLink(); show(b, true); b.select(); toast(t('linkShown'), 4000); }
         };
         $('btnPrint').onclick = () => window.print();
         this.timer = setInterval(() => this.renderTimer(), 250);
@@ -339,7 +347,7 @@ const Teacher = {
             const box = $('roster'); box.textContent = '';
             ids.sort((a, b) => this.players[a].joinedAt - this.players[b].joinedAt).forEach((id) => {
                 const c = el('span', 'chip', this.name(id));
-                c.onclick = () => { if (confirm(t('confirmKick', this.name(id)))) this.ref.update({ [`players/${id}`]: null, [`admitted/${id}`]: null, [`kicked/${id}`]: true }); };
+                c.onclick = () => twoTap('kick' + id, t('confirmKick', this.name(id)), () => this.ref.update({ [`players/${id}`]: null, [`admitted/${id}`]: null, [`kicked/${id}`]: true }));
                 box.appendChild(c);
             });
         } else if (st === 'playing') {
@@ -558,6 +566,7 @@ const Student = {
         const tk = new URLSearchParams(location.search).get('t') || '';
         if (tk.includes('.')) { const [c, k] = tk.split('.'); return Teacher.attach(c.toUpperCase(), k); }
 
+        $('titleInput').placeholder = t('askTitle');
         $('btnOpen').onclick = () => Teacher.create();
         const go = () => { const c = $('codeInput').value.trim().toUpperCase(); if (c.length === 5) location.href = location.pathname + '?c=' + c; };
         $('btnGoJoin').onclick = go;
