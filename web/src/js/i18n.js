@@ -49,7 +49,7 @@ const translations = {
         soloWinDetail: "{attempts}번 만에 맞추셨습니다!\n정답: {answer}",
         soloLoseTitle: "아쉽네요!",
         soloLoseDetail: "30번 시도했지만 맞추지 못했습니다.\n정답: {answer}",
-        closeModalBtn: "확인",
+        closeModalBtn: "메뉴로",
         closeModalBtn2: "나가기",
         errorDigits: "⚠️ 3자리 숫자를 입력하세요",
         errorRepeating: "⚠️ 중복되지 않는 숫자를 입력하세요",
@@ -160,7 +160,7 @@ const translations = {
         soloWinDetail: "You got it in {attempts} attempts!\nAnswer: {answer}",
         soloLoseTitle: "Game Over!",
         soloLoseDetail: "You've used all 30 attempts.\nAnswer: {answer}",
-        closeModalBtn: "OK",
+        closeModalBtn: "Menu",
         closeModalBtn2: "Leave",
         errorDigits: "⚠️ Please enter a 3-digit number",
         errorRepeating: "⚠️ Please enter non-repeating digits",
@@ -278,6 +278,7 @@ function updateTexts() {
     document.getElementById('newGameBtn').textContent = t.newGameBtn;
     document.getElementById('playAgainBtn').textContent = t.playAgainBtn;
     document.getElementById('closeModalBtn').textContent = t.closeModalBtn;
+    document.getElementById('soloAgainBtn').textContent = t.newGameBtn;
     document.getElementById('closeModalBtn2').textContent = t.closeModalBtn2;
 
     // League mode

@@ -94,6 +94,12 @@ function showSoloResult(won) {
     modal.classList.add('show');
 }
 
+// 결과 창의 "새 게임": 메뉴로 나가지 않고 바로 다음 판
+function soloPlayAgain() {
+    document.getElementById('resultModal').classList.remove('show');
+    startSoloMode();
+}
+
 function newSoloGame() {
     startSoloMode();
 }
