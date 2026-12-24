@@ -195,7 +195,8 @@ function updatePlayerStatus(players) {
 
         if (opponentData.lastGuess && opponentData.lastResult) {
             const lastGuessEl = document.getElementById('opponentLastGuess');
-            lastGuessEl.textContent = `${opponentData.lastGuess} → ${opponentData.lastResult}`;
+            // Shared secret: show the number the opponent threw, not its result.
+            lastGuessEl.textContent = opponentData.lastGuess;
 
             if (multiplayerMode === 'turn-based') {
                 lastGuessEl.style.fontWeight = 'bold';

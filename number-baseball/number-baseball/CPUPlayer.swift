@@ -9,19 +9,22 @@ final class CPUPlayer {
   // MARK: - Level Configuration
 
   struct LevelConfig {
-    let strategy: String        // "random", "elimination", "entropy"
+    let strategy: String        // "random", "elimination", "entropy", "minimax", "reading"
     let errorRate: Double       // 0.0 to 1.0
     let guessDelay: TimeInterval
     let cpuName: String
+    var readStrength: Double = 0  // "reading" 전용: 상대 추측을 얼마나 반영할지 (0~1)
   }
 
+  // CPU는 사람과 같은 정보만 쓴다: 자기 추측의 결과 + 상대가 던진 숫자(결과는 모름).
+  // Level 5부터 상대의 숫자를 보고 정답을 역추론한다.
   static let levelConfigs: [Int: LevelConfig] = [
     1: LevelConfig(strategy: "random",      errorRate: 0.0,  guessDelay: 3.5, cpuName: "CPU-Beginner"),
     2: LevelConfig(strategy: "elimination", errorRate: 0.4,  guessDelay: 3.0, cpuName: "CPU-Intermediate"),
     3: LevelConfig(strategy: "elimination", errorRate: 0.0,  guessDelay: 2.0, cpuName: "CPU-Advanced"),
-    4: LevelConfig(strategy: "entropy",     errorRate: 0.15, guessDelay: 1.5, cpuName: "CPU-Expert"),
-    5: LevelConfig(strategy: "entropy",     errorRate: 0.0,  guessDelay: 1.0, cpuName: "CPU-Master"),
-    6: LevelConfig(strategy: "minimax",     errorRate: 0.0,  guessDelay: 0.7, cpuName: "CPU-Grandmaster"),
+    4: LevelConfig(strategy: "entropy",     errorRate: 0.0,  guessDelay: 1.5, cpuName: "CPU-Expert"),
+    5: LevelConfig(strategy: "reading",     errorRate: 0.15, guessDelay: 1.0, cpuName: "CPU-Master", readStrength: 0.15),
+    6: LevelConfig(strategy: "reading",     errorRate: 0.0,  guessDelay: 0.7, cpuName: "CPU-Grandmaster", readStrength: 1.0),
   ]
 
   // MARK: - State
@@ -95,17 +98,11 @@ final class CPUPlayer {
         self.pendingGuessTask = nil
         return
       }
-      // Level 4+ 만 상대(p2) 추론 결과를 활용 (1~3은 난이도 유지)
-      var effectiveHistory = self.history
-      if self.currentLevel >= 4 {
-        for (_, roundState) in svc.rounds {
-          if let g = roundState.guessFrom["p2"],
-             let r = roundState.resultFor["p2"] {
-            effectiveHistory.append(CPUGuessResult(guess: g.value, strike: r.strike, ball: r.ball))
-          }
-        }
-      }
-      let guess = strat.nextGuess(history: effectiveHistory)
+      // 상대(p2)가 던진 숫자만 전달한다. 결과(S/B)는 사람에게도 안 보이므로 쓰지 않는다.
+      let opponentGuesses = svc.rounds
+        .sorted { $0.key < $1.key }
+        .compactMap { $0.value.guessFrom["p2"]?.value }
+      let guess = strat.nextGuess(history: self.history, opponentGuesses: opponentGuesses)
       self.strategy = strat
 
       let (s, b) = BaseballLogic.strikeBall(secret: turnSecret, guess: guess)
@@ -144,6 +141,7 @@ final class CPUPlayer {
     case "elimination": base = EliminationStrategy()
     case "entropy":     base = EntropyStrategy()
     case "minimax":     base = MinimaxStrategy()
+    case "reading":     base = ReadingStrategy(readStrength: config.readStrength)
     default:            base = RandomStrategy()
     }
 

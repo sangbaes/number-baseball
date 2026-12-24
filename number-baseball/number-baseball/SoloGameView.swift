@@ -13,7 +13,7 @@ struct SoloGameView: View {
     @State private var resultEmoji: String = "🎉"
     @State private var resultShareText: String = ""
     @State private var alertMessage: String?
-    @FocusState private var isFocused: Bool
+    @State private var excludedDigits: Set<Character> = []
     @Environment(\.dismiss) private var dismiss
     @State private var shouldDismissView = false
 
@@ -26,64 +26,6 @@ struct SoloGameView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                Text("\(attempts)/\(maxAttempts)")
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .frame(width: 38)
-
-                TextField("000", text: $guessInput)
-                    .keyboardType(.numberPad)
-                    .textContentType(.oneTimeCode)
-                    .font(.system(size: 22, weight: .bold, design: .rounded))
-                    .multilineTextAlignment(.center)
-                    .frame(width: 80)
-                    .padding(.vertical, 8)
-                    .background(Color(.systemGray6))
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .focused($isFocused)
-                    .onChange(of: guessInput) { newValue in
-                        guessInput = BaseballLogic.filterUniqueDigits(newValue)
-                    }
-                    .toolbar {
-                        ToolbarItemGroup(placement: .keyboard) {
-                            Text("\(attempts)/\(maxAttempts)")
-                                .font(.system(size: 13, weight: .semibold, design: .rounded))
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-
-                            Spacer()
-
-                            Button {
-                                submitGuess()
-                            } label: {
-                                Text(loc.t("solo.guess"))
-                                    .font(.system(size: 16, weight: .bold))
-                                    .padding(.horizontal, 20)
-                                    .padding(.vertical, 6)
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .disabled(attempts >= maxAttempts)
-                        }
-                    }
-
-                Spacer()
-
-                Menu {
-                    Button(loc.t("solo.newGame")) { newGame() }
-                    Button(loc.t("solo.showAnswer")) { alertMessage = loc.t("solo.answer", answer) }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .padding(.horizontal)
-            .padding(.vertical, 8)
-
-            Divider()
-
             if history.isEmpty {
                 Spacer()
                 Text(loc.t("solo.emptyHint"))
@@ -117,9 +59,30 @@ struct SoloGameView: View {
                 }
                 .listStyle(.plain)
             }
+
+            GuessKeypad(
+                guess: $guessInput,
+                excluded: $excludedDigits,
+                status: "\(attempts)/\(maxAttempts)",
+                submitTitle: loc.t("solo.guess"),
+                isEnabled: attempts < maxAttempts,
+                excludeLabel: { loc.t("keypad.exclude", $0) },
+                deleteLabel: loc.t("keypad.delete"),
+                onSubmit: submitGuess
+            )
         }
         .navigationTitle(loc.t("solo.title"))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button(loc.t("solo.newGame")) { newGame() }
+                    Button(loc.t("solo.showAnswer")) { alertMessage = loc.t("solo.answer", answer) }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+            }
+        }
         .alert(loc.t("solo.alert"), isPresented: Binding(
             get: { alertMessage != nil },
             set: { if !$0 { alertMessage = nil } }
@@ -158,7 +121,6 @@ struct SoloGameView: View {
             Text(loc.t("leaderboard.nameMessage"))
         }
         .onAppear {
-            isFocused = true
             GameAnalytics.screenView("solo_game")
             GameAnalytics.soloGameStarted()
         }
@@ -213,12 +175,9 @@ struct SoloGameView: View {
                 showResultModal = true
                 GameAnalytics.soloGameLost()
             }
-
-            isFocused = true
         } catch {
             alertMessage = error.localizedDescription
             guessInput = ""
-            isFocused = true
         }
     }
 
@@ -227,7 +186,7 @@ struct SoloGameView: View {
         guessInput = ""
         attempts = 0
         history.removeAll()
-        isFocused = true
+        excludedDigits = []
     }
 }
 

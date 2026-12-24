@@ -452,9 +452,9 @@ class LobbyEngine:
         if self._room_data.get("outcome"):
             return
 
-        opponent_history = self._collect_opponent_history()
-        combined = self._history + opponent_history
-        guess = self._strategy.next_guess(combined)
+        # Fair play: the bot only uses its own guesses and results. The opponent's
+        # results are hidden from human players too, so they are not read here.
+        guess = self._strategy.next_guess(self._history)
         s, b = strike_ball(self._turn_secret, guess)
         self._history.append(GuessResult(guess, s, b))
         self._round_counter += 1
@@ -485,41 +485,6 @@ class LobbyEngine:
         if s == 3:
             logger.info("Bot solved! Game over.")
             self._state = LobbyState.FINISHED
-
-    def _collect_opponent_history(self) -> list[GuessResult]:
-        """Extract opponent's guess history from room_data rounds."""
-        raw_rounds = self._room_data.get("rounds", {})
-
-        # Handle Firebase NSArray conversion (sequential keys -> list)
-        if isinstance(raw_rounds, list):
-            converted = {}
-            for i, v in enumerate(raw_rounds):
-                if v is not None:
-                    converted[str(i)] = v
-            raw_rounds = converted
-
-        if not isinstance(raw_rounds, dict):
-            return []
-
-        result = []
-        for round_key in sorted(raw_rounds.keys(), key=lambda k: int(k)):
-            rd = raw_rounds[round_key]
-            if not isinstance(rd, dict):
-                continue
-
-            guess_from = rd.get("guessFrom", {}) or {}
-            result_for = rd.get("resultFor", {}) or {}
-            p2_guess = guess_from.get("p2", {}) or {}
-            p2_result = result_for.get("p2", {}) or {}
-
-            value = p2_guess.get("value")
-            strike = p2_result.get("strike")
-            ball = p2_result.get("ball")
-
-            if value is not None and strike is not None and ball is not None:
-                result.append(GuessResult(value, strike, ball))
-
-        return result
 
     def _check_p2_solved(self) -> bool:
         solved_at = self._room_data.get("solvedAt", {})

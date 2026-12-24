@@ -8,6 +8,7 @@ struct MainMenuView: View {
   @StateObject private var progression = ProgressionManager()
   @StateObject private var leaderboard = LeaderboardService()
   @EnvironmentObject var loc: LocalizationManager
+  @StateObject private var daily = DailyStore()
   @State private var showHowToPlay = false
 
   var body: some View {
@@ -18,6 +19,21 @@ struct MainMenuView: View {
           // ── Top Bar: Language Toggle + How to Play ──
           HStack {
             Spacer()
+
+            NavigationLink {
+              LeaderboardView()
+                .environmentObject(loc)
+                .environmentObject(leaderboard)
+            } label: {
+              Image(systemName: "trophy")
+                .font(.system(size: 18))
+                .padding(8)
+                .background(
+                  RoundedRectangle(cornerRadius: 10)
+                    .fill(.ultraThinMaterial)
+                )
+            }
+            .accessibilityLabel(loc.t("leaderboard.title"))
 
             Button {
               showHowToPlay = true
@@ -92,53 +108,36 @@ struct MainMenuView: View {
               )
             }
 
-            // ── Friends Section ──
+            // ── Daily Puzzle ──
+            NavigationLink {
+              DailyChallengeView(store: daily).environmentObject(loc)
+            } label: {
+              DailyCard(title: loc.t("menu.daily"), status: dailyStatus, done: daily.state.isFinished)
+            }
+
+            // ── Friends + Practice ──
             HStack(spacing: 12) {
               NavigationLink {
-                CreateRoomView().environmentObject(svc).environmentObject(loc)
+                FriendMatchView().environmentObject(svc).environmentObject(loc)
               } label: {
                 MenuCard(
                   icon: "👥",
-                  title: loc.t("menu.createRoom"),
-                  desc: loc.t("menu.createRoom.desc")
+                  title: loc.t("menu.friends"),
+                  desc: loc.t("menu.friends.desc")
                 )
               }
 
               NavigationLink {
-                JoinRoomView().environmentObject(svc).environmentObject(loc)
+                SoloGameView()
+                  .environmentObject(loc)
+                  .environmentObject(leaderboard)
               } label: {
                 MenuCard(
-                  icon: "🚪",
-                  title: loc.t("menu.joinRoom"),
-                  desc: loc.t("menu.joinRoom.desc")
+                  icon: "🎯",
+                  title: loc.t("menu.solo"),
+                  desc: loc.t("menu.solo.desc")
                 )
               }
-            }
-
-            // ── Solo Play ──
-            NavigationLink {
-              SoloGameView()
-                .environmentObject(loc)
-                .environmentObject(leaderboard)
-            } label: {
-              MenuCard(
-                icon: "🎯",
-                title: loc.t("menu.solo"),
-                desc: loc.t("menu.solo.desc")
-              )
-            }
-
-            // ── Leaderboard ──
-            NavigationLink {
-              LeaderboardView()
-                .environmentObject(loc)
-                .environmentObject(leaderboard)
-            } label: {
-              MenuCard(
-                icon: "🏅",
-                title: loc.t("leaderboard.title"),
-                desc: loc.t("leaderboard.desc")
-              )
             }
           }
           .padding(.horizontal, 20)
@@ -158,6 +157,7 @@ struct MainMenuView: View {
         svc.startServerOffsetListener()
         GameAnalytics.screenView("main_menu")
         progression.syncFromFirebase()
+        daily.refreshIfNeeded()
       }
       .onChange(of: loc.language) { _ in svc.loc = loc }
       .sheet(isPresented: $showHowToPlay) {
@@ -192,6 +192,64 @@ struct MainMenuView: View {
     }
   }
 
+}
+
+private extension MainMenuView {
+  var dailyStatus: String {
+    let state = daily.state
+    var text: String
+    if state.solved {
+      text = loc.t("menu.daily.solved", state.guesses.count)
+    } else if state.isFinished {
+      text = loc.t("menu.daily.failed")
+    } else if state.guesses.isEmpty {
+      text = loc.t("menu.daily.new")
+    } else {
+      text = loc.t("menu.daily.inProgress", state.guesses.count, DailyChallenge.maxAttempts)
+    }
+    if daily.streak > 0 { text += " · " + loc.t("daily.streak", daily.streak) }
+    return text
+  }
+}
+
+// MARK: - Daily Puzzle Card
+
+private struct DailyCard: View {
+  let title: String
+  let status: String
+  let done: Bool
+
+  var body: some View {
+    HStack(spacing: 14) {
+      Text("📅")
+        .font(.system(size: 30))
+
+      VStack(alignment: .leading, spacing: 3) {
+        Text(title)
+          .font(.system(size: 18, weight: .bold, design: .rounded))
+        Text(status)
+          .font(.system(size: 13))
+          .foregroundStyle(.secondary)
+          .multilineTextAlignment(.leading)
+      }
+
+      Spacer()
+
+      Image(systemName: done ? "checkmark.circle.fill" : "chevron.right")
+        .font(.system(size: 18, weight: .semibold))
+        .foregroundStyle(done ? Color.green : Color.secondary)
+    }
+    .padding(.horizontal, 18)
+    .padding(.vertical, 16)
+    .background(
+      RoundedRectangle(cornerRadius: 16)
+        .fill(.ultraThinMaterial)
+    )
+    .overlay(
+      RoundedRectangle(cornerRadius: 16)
+        .stroke(Color.primary.opacity(0.1), lineWidth: 1)
+    )
+  }
 }
 
 // MARK: - CPU Battle Card (Hero)

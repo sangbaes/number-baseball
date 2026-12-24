@@ -2,8 +2,9 @@
 // All in-memory; no Firebase rooms.
 // Depends on: i18n.js, baseball-logic.js, strategy.js.
 // Single shared secret (both race to guess) — see startLeagueMatch.
+// Each side sees the other's guesses but not their results.
 
-console.log('[baseball] league.js v4.3 loaded — monospace digits + aligned columns');
+console.log('[baseball] league.js v4.8 loaded — opponent results hidden');
 
 // ---------- Local progression (localStorage) ----------
 
@@ -183,22 +184,21 @@ function scheduleCPUTurn() {
 function runCPUTurn() {
     if (!leagueState || leagueState.ended || leagueState.turn !== 'cpu') return;
 
-    // Level 4+ peeks at the user's guesses too (same secret, so they're useful info).
-    // Mirrors CPUPlayer.swift `if self.currentLevel >= 4`.
-    let effectiveHistory = leagueState.cpuHistory;
-    if (leagueState.level >= 4) {
-        effectiveHistory = effectiveHistory.concat(leagueState.userHistory);
-    }
-
-    const guess = leagueState.cpuStrategy(effectiveHistory);
+    // The CPU gets what the user gets: its own results, plus the numbers the
+    // opponent threw (no results). Mirrors CPUPlayer.swift.
+    const guess = leagueState.cpuStrategy(
+        leagueState.cpuHistory,
+        leagueState.userHistory.map(h => h.guess)
+    );
     const { strike, ball } = calculateResult(leagueState.secret, guess);
     const resultStr = formatResult(strike, ball);
 
     leagueState.cpuHistory.push({ guess, strike, ball });
-    addLeagueHistoryRow('cpu', guess, resultStr);
+    // The CPU's result stays hidden until the match ends (revealLeagueCpuResults).
+    addLeagueHistoryRow('cpu', guess, '?', resultStr);
 
     document.getElementById('leagueCpuAttempts').textContent = leagueState.cpuHistory.length;
-    document.getElementById('leagueCpuLastGuess').textContent = `${guess} → ${resultStr}`;
+    document.getElementById('leagueCpuLastGuess').textContent = guess;
 
     if (strike === 3) {
         endLeagueMatch(false);
@@ -210,7 +210,7 @@ function runCPUTurn() {
     document.getElementById('leagueGuessInput').focus();
 }
 
-function addLeagueHistoryRow(actor, guess, result) {
+function addLeagueHistoryRow(actor, guess, result, hiddenResult) {
     const list = document.getElementById('leagueHistory');
     const item = document.createElement('div');
     item.className = 'history-item history-item-' + actor;
@@ -220,7 +220,14 @@ function addLeagueHistoryRow(actor, guess, result) {
         <span class="guess-number">${guess}</span>
         <span class="result">${result}</span>
     `;
+    if (hiddenResult) item.querySelector('.result').dataset.hidden = hiddenResult;
     list.insertBefore(item, list.firstChild);
+}
+
+function revealLeagueCpuResults() {
+    document.querySelectorAll('#leagueHistory .result[data-hidden]').forEach(el => {
+        el.textContent = el.dataset.hidden;
+    });
 }
 
 function endLeagueMatch(userWon) {
@@ -228,6 +235,7 @@ function endLeagueMatch(userWon) {
     leagueState.ended = true;
     leagueState.userWon = userWon;
     clearTimeout(cpuThinkingTimer);
+    revealLeagueCpuResults();
 
     if (userWon) {
         bumpUnlockedLevel(leagueState.level);

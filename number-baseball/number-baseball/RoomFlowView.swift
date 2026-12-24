@@ -9,7 +9,7 @@ struct RoomFlowView: View {
 
   @State private var secret = ""
   @State private var guess = ""
-  @FocusState private var isFocused: Bool
+  @State private var excludedDigits: Set<Character> = []
 
   // League mode context (passed from LeagueHomeView; 0 = normal multiplayer)
   var leagueLevel: Int = 0
@@ -99,6 +99,9 @@ struct RoomFlowView: View {
         return (guess: g.value, result: entry.value.resultFor[oppId])
       }
   }
+
+  /// 턴제(공유 정답): 상대가 던진 숫자는 보이지만 결과는 게임이 끝날 때까지 숨긴다.
+  private var hidesOppResult: Bool { svc.gameMode == "turn" && !isFinished }
 
   private var pairedRows: [(idx: Int, my: (guess: String, result: Result?)?, opp: (guess: String, result: Result?)?)] {
     if svc.gameMode == "turn" {
@@ -226,6 +229,10 @@ struct RoomFlowView: View {
       if effectiveLeagueLevel > 0 {
         cpuPlayer.onRoomStateChanged(svc: svc)
       }
+    }
+    .onChange(of: svc.roomCode) { _ in
+      guess = ""
+      excludedDigits = []
     }
     .onChange(of: svc.status) { newStatus in
       if effectiveLeagueLevel > 0 && newStatus == "playing" {
@@ -724,7 +731,11 @@ struct RoomFlowView: View {
 
       if let o = opp {
         HStack(spacing: 4) {
-          resultBadge(o.result)
+          if hidesOppResult {
+            hiddenResultBadge
+          } else {
+            resultBadge(o.result)
+          }
           Text(o.guess)
             .font(.system(size: 17, weight: .bold, design: .rounded))
             .monospacedDigit()
@@ -747,6 +758,16 @@ struct RoomFlowView: View {
       .padding(.horizontal, 10)
       .padding(.vertical, 4)
       .background(resultColor(res))
+      .clipShape(RoundedRectangle(cornerRadius: 8))
+  }
+
+  private var hiddenResultBadge: some View {
+    Text("?")
+      .font(.system(size: 14, weight: .semibold, design: .rounded))
+      .foregroundStyle(.secondary)
+      .padding(.horizontal, 10)
+      .padding(.vertical, 4)
+      .background(Color.gray.opacity(0.1))
       .clipShape(RoundedRectangle(cornerRadius: 8))
   }
 
@@ -782,62 +803,17 @@ struct RoomFlowView: View {
   }
 
   private var inputBar: some View {
-    HStack(spacing: 10) {
-      Text("\(myGuesses.count)\(loc.t("multi.attempts"))")
-        .font(.system(size: 13, weight: .semibold, design: .rounded))
-        .monospacedDigit()
-        .foregroundStyle(.secondary)
-
-      if svc.gameMode == "turn" && !isMyTurn {
-        Text(loc.t("multi.opponentTurn"))
-          .font(.system(size: 15, weight: .medium))
-          .foregroundStyle(.tertiary)
-          .frame(maxWidth: .infinity)
-      } else {
-        TextField(loc.t("multi.guessPlaceholder"), text: $guess)
-          .keyboardType(.numberPad)
-          .textContentType(.oneTimeCode)
-          .font(.system(size: 20, weight: .bold, design: .rounded))
-          .multilineTextAlignment(.center)
-          .frame(width: 90)
-          .padding(.vertical, 8)
-          .background(Color(.systemGray6))
-          .clipShape(RoundedRectangle(cornerRadius: 10))
-          .focused($isFocused)
-          .onChange(of: guess) { nv in
-            guess = BaseballLogic.filterUniqueDigits(nv)
-          }
-          .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-              Text("\(myGuesses.count)\(loc.t("multi.attempts"))")
-                .font(.system(size: 13, weight: .semibold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-
-              Spacer()
-
-              Button { doSubmit() } label: {
-                Text(loc.t("multi.submit"))
-                  .font(.system(size: 16, weight: .bold))
-                  .padding(.horizontal, 20)
-                  .padding(.vertical, 6)
-              }
-              .buttonStyle(.borderedProminent)
-              .disabled(!canSubmit)
-            }
-          }
-      }
-    }
-    .padding(.horizontal)
-    .padding(.vertical, 10)
-    .background(.bar)
-  }
-
-  private var canSubmit: Bool {
-    guard svc.status == "playing" else { return false }
-    guard guess.count == 3 else { return false }
-    if svc.gameMode == "turn", let t = svc.currentTurn, t != myId { return false }
-    return true
+    GuessKeypad(
+      guess: $guess,
+      excluded: $excludedDigits,
+      status: "\(myGuesses.count)\(loc.t("multi.attempts"))",
+      submitTitle: loc.t("multi.submit"),
+      isEnabled: isMyTurn,
+      disabledMessage: loc.t("multi.opponentTurn"),
+      excludeLabel: { loc.t("keypad.exclude", $0) },
+      deleteLabel: loc.t("keypad.delete"),
+      onSubmit: doSubmit
+    )
   }
 }
 

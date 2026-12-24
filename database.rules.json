@@ -35,6 +35,15 @@
           ".validate": "newData.hasChildren(['uid', 'displayName', 'attempts', 'timestamp'])"
         }
       },
+      "daily": {
+        "$date": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && !data.exists()",
+            ".validate": "newData.hasChildren(['attempts', 'timestamp']) && newData.child('attempts').isNumber() && newData.child('attempts').val() >= 1 && newData.child('attempts').val() <= 11"
+          }
+        }
+      },
       "league": {
         ".read": "auth != null",
         ".indexOn": ["highestLevel", "totalWins"],
