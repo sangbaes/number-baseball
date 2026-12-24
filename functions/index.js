@@ -68,3 +68,43 @@ exports.cleanupStaleRooms = onSchedule(
     }
   }
 );
+
+/**
+ * 교실 모드 정리: 수업을 연 지 24시간이 지난 교실의 명단·점수·기록·정답을 지운다.
+ * 교실 자체(코드, QR, 선생님 열쇠)는 고정이라 지우지 않는다.
+ * 학생 별명과 풀이 기록이 하루 넘게 남지 않게 하기 위한 것.
+ */
+exports.cleanupStaleClasses = onSchedule(
+  {
+    schedule: "every 1 hours",
+    timeoutSeconds: 120,
+    region: "us-central1",
+  },
+  async () => {
+    const db = getDatabase();
+    const cutoffMs = Date.now() - 24 * 60 * 60 * 1000;
+    const snap = await db.ref("classes").once("value");
+    if (!snap.exists()) return;
+
+    const updates = {};
+    let cleared = 0;
+    for (const [code, data] of Object.entries(snap.val())) {
+      const meta = (data && data.meta) || {};
+      const hasSessionData = data.players || data.admitted || data.kicked || data.scores || data.rounds;
+      if (!hasSessionData) continue;
+      if (typeof meta.openedAt === "number" && meta.openedAt >= cutoffMs) continue;
+      for (const key of ["players", "admitted", "kicked", "scores", "rounds"]) {
+        updates[`classes/${code}/${key}`] = null;
+      }
+      updates[`classes/${code}/meta/state`] = "idle";
+      updates[`classes/${code}/meta/roundKey`] = null;
+      updates[`classes/${code}/meta/startAt`] = null;
+      updates[`classSecrets/${code}`] = null;
+      cleared++;
+    }
+    if (cleared > 0) {
+      await db.ref().update(updates);
+      console.log(`[cleanup] Cleared session data of ${cleared} classes.`);
+    }
+  }
+);

@@ -22,8 +22,14 @@ let authReady = new Promise(() => {});
 
 try {
     app = firebase.initializeApp(firebaseConfig);
-    database = firebase.database();
-    auth = firebase.auth();
+    // 로컬 개발용(127.0.0.1 / localhost 에서만): 주소에 ?tab=이름 을 붙이면 그 탭은 이름별로 따로 된
+    // Firebase 앱을 써서 다른 익명 계정이 된다. 한 브라우저에서 선생님 1 + 학생 여러 명을 시험할 때 쓴다.
+    // (로그인 저장 방식을 바꾸는 식으로 하면 원래 탭의 로그인을 빼앗아 가므로 앱을 따로 만든다.)
+    const devTab = ['127.0.0.1', 'localhost'].includes(location.hostname)
+        ? new URLSearchParams(location.search).get('tab') : null;
+    const dataApp = devTab ? firebase.initializeApp(firebaseConfig, 'tab-' + devTab) : app;
+    database = dataApp.database();
+    auth = dataApp.auth();
 
     // Anonymous sign-in: reuse cached session if the browser already has one,
     // otherwise mint a fresh anonymous account. Mirrors iOS YourApp.swift.

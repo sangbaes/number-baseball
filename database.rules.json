@@ -84,6 +84,66 @@
           }
         }
       }
+    },
+    "classes": {
+      "$code": {
+        ".read": "auth != null",
+        "meta": {
+          ".write": "auth != null && root.child('classHosts').child($code).child(auth.uid).exists()",
+          ".validate": "newData.hasChildren(['createdAt', 'state', 'round'])"
+        },
+        "players": {
+          ".write": "auth != null && root.child('classHosts').child($code).child(auth.uid).exists()",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && !root.child('classes').child($code).child('kicked').child($uid).exists() && root.child('classes').child($code).child('meta/state').val() !== 'idle' && root.child('classes').child($code).child('meta').exists()",
+            ".validate": "newData.hasChildren(['name', 'joinedAt']) && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 12"
+          }
+        },
+        "admitted": {
+          ".write": "auth != null && root.child('classHosts').child($code).child(auth.uid).exists()"
+        },
+        "kicked": {
+          ".write": "auth != null && root.child('classHosts').child($code).child(auth.uid).exists()"
+        },
+        "scores": {
+          ".write": "auth != null && root.child('classHosts').child($code).child(auth.uid).exists()"
+        },
+        "rounds": {
+          ".write": "auth != null && root.child('classHosts').child($code).child(auth.uid).exists()",
+          "$n": {
+            "guesses": {
+              "$uid": {
+                "$id": {
+                  ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('classes').child($code).child('admitted').child($uid).val() === true && root.child('classes').child($code).child('meta/state').val() === 'playing' && root.child('classes').child($code).child('meta/roundKey').val() === $n && now >= root.child('classes').child($code).child('meta/startAt').val()",
+                  ".validate": "newData.hasChildren(['g', 't']) && newData.child('g').isString() && newData.child('g').val().matches(/^[0-9]{3}$/) && newData.child('t').val() === now"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "classSecrets": {
+      "$code": {
+        ".read": "auth != null && root.child('classHosts').child($code).child(auth.uid).exists()",
+        ".write": "auth != null && root.child('classHosts').child($code).child(auth.uid).exists()"
+      }
+    },
+    "classOwners": {
+      "$code": {
+        ".write": "auth != null && !data.exists()",
+        "$key": {
+          ".validate": "newData.val() === true && $key.length >= 20"
+        }
+      }
+    },
+    "classHosts": {
+      "$code": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && newData.isString() && root.child('classOwners').child($code).child(newData.val()).exists()"
+        }
+      }
     }
   }
 }

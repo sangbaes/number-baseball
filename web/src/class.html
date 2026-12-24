@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1e322b">
+    <meta name="description" content="Number Baseball classroom mode: one shared puzzle for the whole class.">
+    <link rel="icon" type="image/png" href="assets/icon-192.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/classroom.css?v=1.1">
+
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-analytics-compat.js"></script>
+    <title>숫자야구 교실</title>
+</head>
+<body>
+    <canvas id="fx"></canvas>
+
+    <!-- 첫 화면: 선생님은 수업 열기, 학생은 코드 입력 -->
+    <section id="landing" class="screen center">
+        <h1 class="chalk" data-t="title"></h1>
+        <p class="sub" data-t="landingSub"></p>
+        <button id="btnOpen" class="btn primary big" data-t="openClass"></button>
+        <div id="myRooms" class="myRooms"></div>
+        <div class="joinBox">
+            <p data-t="haveCode"></p>
+            <div class="row">
+                <input id="codeInput" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCDE">
+                <button id="btnGoJoin" class="btn" data-t="join"></button>
+            </div>
+        </div>
+        <a class="back" href="index.html" data-t="backToGame"></a>
+    </section>
+
+    <!-- 선생님 화면 (가로, TV) -->
+    <section id="teacher" class="screen hidden">
+        <header class="tbar">
+            <div class="tTitle chalk"><span data-t="title"></span> <small id="tName"></small></div>
+            <div class="tInfo">
+                <span id="tRound" class="pill"></span>
+                <span id="tTimer" class="pill mono hidden"></span>
+                <span id="tCount" class="pill"></span>
+            </div>
+            <div class="tActions">
+                <button id="btnPrint" class="btn ghost hidden" data-t="printQr"></button>
+                <button id="btnCopyLink" class="btn ghost hidden" data-t="copyLink"></button>
+                <button id="btnOpenSession" class="btn primary hidden" data-t="openSession"></button>
+                <button id="btnEndRound" class="btn hidden" data-t="endRound"></button>
+                <button id="btnNext" class="btn primary hidden" data-t="nextRound"></button>
+                <button id="btnStart" class="btn primary hidden" data-t="start"></button>
+                <button id="btnClose" class="btn ghost" data-t="closeClass"></button>
+            </div>
+        </header>
+
+        <div id="tLobby" class="tBody split">
+            <div class="qrPane">
+                <div class="printTitle chalk"><span data-t="title"></span> <span id="printName"></span></div>
+                <canvas id="qrBig" width="720" height="720"></canvas>
+                <div class="codeLine"><span data-t="codeLabel"></span> <b id="codeBig" class="mono"></b></div>
+                <div id="urlLine" class="urlLine mono"></div>
+                <div class="printHint" data-t="scanToJoin"></div>
+            </div>
+            <div class="rosterPane">
+                <h2 class="chalk" id="rosterTitle"></h2>
+                <p class="hint" id="rosterHint"></p>
+                <div id="roster" class="chips"></div>
+            </div>
+        </div>
+
+        <div id="tPlay" class="tBody hidden">
+            <div id="tiles" class="tiles"></div>
+            <div class="corner">
+                <canvas id="qrSmall" width="220" height="220"></canvas>
+                <b id="codeSmall" class="mono"></b>
+            </div>
+        </div>
+
+        <div id="tResult" class="tBody split hidden">
+            <div class="resLeft">
+                <div class="answerLine"><span data-t="answer"></span> <b id="resAnswer" class="mono"></b></div>
+                <div id="podium" class="podium"></div>
+                <div id="replay" class="replay"></div>
+            </div>
+            <div class="resRight">
+                <h2 class="chalk" data-t="scoreboard"></h2>
+                <ol id="scoreList" class="scoreList"></ol>
+            </div>
+        </div>
+    </section>
+
+    <!-- 학생 화면 (세로, 휴대폰·패드) -->
+    <section id="student" class="screen hidden">
+        <div id="sName" class="center pad">
+            <h1 class="chalk" data-t="title"></h1>
+            <p class="sub" data-t="enterName"></p>
+            <input id="nameInput" maxlength="10" autocomplete="off" data-ph="namePh">
+            <button id="btnJoin" class="btn primary big" data-t="enter"></button>
+            <p id="joinError" class="error"></p>
+        </div>
+
+        <div id="sWait" class="center pad hidden">
+            <div class="bigEmoji">⚾</div>
+            <h2 class="chalk" id="waitTitle"></h2>
+            <p class="sub" id="waitSub"></p>
+            <p class="me" id="waitMe"></p>
+        </div>
+
+        <div id="sPlay" class="hidden playWrap">
+            <div class="sTop">
+                <span id="sRound" class="pill"></span>
+                <span id="sStatus" class="pill"></span>
+                <span id="sScore" class="pill"></span>
+            </div>
+            <div id="sBanner" class="banner hidden"></div>
+            <div id="history" class="history"></div>
+            <div id="pad" class="kpad">
+                <div class="entry">
+                    <span id="tries" class="mono"></span>
+                    <div class="slots"><i></i><i></i><i></i></div>
+                    <button id="del" class="key small" aria-label="delete">⌫</button>
+                </div>
+                <div id="keys" class="keys"></div>
+            </div>
+        </div>
+    </section>
+
+    <div id="countdown" class="countdown hidden"><span></span></div>
+    <div id="toast" class="toast hidden"></div>
+
+    <script src="js/firebase-config.js?v=4.8"></script>
+    <script src="js/qr.js?v=1.0"></script>
+    <script src="js/classroom.js?v=1.1"></script>
+</body>
+</html>

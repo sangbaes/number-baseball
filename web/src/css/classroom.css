@@ -1,0 +1,173 @@
+/* 숫자야구 교실 모드: 칠판 배경 + 분필 글씨. 선생님 화면은 가로(TV), 학생 화면은 세로(휴대폰·패드). */
+:root {
+    --board: #1e322b;
+    --chalk: #f1f3ea;
+    --dim: rgba(241, 243, 234, .62);
+    --line: rgba(241, 243, 234, .22);
+    --panel: rgba(0, 0, 0, .28);
+    --accent: #ffd24a;
+    --blue: #3aa0f0;
+    --green: #5fd07a;
+    --red: #ff6b6b;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; margin: 0; }
+body {
+    background: var(--board) url(../assets/chalkboard.jpg) center / cover fixed no-repeat;
+    color: var(--chalk);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
+    overflow: hidden;
+    touch-action: manipulation;
+}
+.chalk { font-family: "Gaegu", "Chalkboard SE", "Comic Sans MS", cursive; font-weight: 700; letter-spacing: .5px; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+.hidden { display: none !important; }
+.screen { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.center { align-items: center; justify-content: center; text-align: center; display: flex; flex-direction: column; gap: 14px; }
+.pad { padding: 24px; height: 100%; }
+h1 { font-size: clamp(40px, 9vw, 84px); margin: 0; }
+h2 { font-size: clamp(26px, 4vw, 44px); margin: 0; }
+.sub { color: var(--dim); margin: 0; font-size: clamp(15px, 2.2vw, 22px); }
+.hint { color: var(--dim); margin: 4px 0 12px; font-size: 15px; }
+.error { color: var(--red); min-height: 1.4em; margin: 0; }
+.back { color: var(--dim); font-size: 14px; margin-top: 18px; }
+
+.btn {
+    font: inherit; font-weight: 700; color: var(--chalk); cursor: pointer;
+    background: rgba(255, 255, 255, .12); border: 2px solid var(--line); border-radius: 14px;
+    padding: 10px 18px; font-size: clamp(15px, 1.5vw, 22px);
+}
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #2a2205; }
+.btn.ghost { background: transparent; }
+.btn.big { font-size: clamp(20px, 3vw, 32px); padding: 16px 30px; border-radius: 18px; }
+.btn:disabled { opacity: .4; cursor: default; }
+input {
+    font: inherit; font-size: 24px; text-align: center; color: var(--chalk);
+    background: rgba(0, 0, 0, .3); border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; width: min(320px, 80vw);
+    outline: none;
+}
+input:focus { border-color: var(--accent); }
+#codeInput { width: 190px; letter-spacing: 6px; text-transform: uppercase; font-family: ui-monospace, Menlo, monospace; }
+.row { display: flex; gap: 10px; justify-content: center; align-items: center; }
+.joinBox { margin-top: 26px; padding: 18px 22px; border: 2px dashed var(--line); border-radius: 18px; }
+.joinBox p { margin: 0 0 10px; color: var(--dim); }
+.pill { display: inline-block; padding: 6px 14px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-weight: 700; }
+
+/* ── 선생님 ── */
+.tbar { display: flex; align-items: center; gap: 2vw; padding: 1.6vh 2.4vw; border-bottom: 2px solid var(--line); }
+.tTitle { font-size: clamp(26px, 3.4vw, 54px); }
+.tInfo { display: flex; gap: 1vw; flex: 1; font-size: clamp(15px, 1.7vw, 28px); }
+.tActions { display: flex; gap: 1vw; }
+.tBody { flex: 1; min-height: 0; padding: 2.4vh 2.4vw; position: relative; }
+.split { display: flex; gap: 3vw; }
+.qrPane { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4vh; flex: 0 0 auto; }
+#qrBig { height: min(62vh, 44vw); width: auto; border-radius: 18px; border: 10px solid #fff; background: #fff; image-rendering: pixelated; }
+.codeLine { font-size: clamp(22px, 3vw, 46px); }
+.codeLine b { font-size: 1.5em; letter-spacing: .18em; color: var(--accent); }
+.urlLine { color: var(--dim); font-size: clamp(12px, 1.3vw, 20px); }
+.rosterPane { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.chips { display: flex; flex-wrap: wrap; gap: 10px; align-content: flex-start; overflow: auto; }
+.chip {
+    font-family: "Gaegu", cursive; font-weight: 700; font-size: clamp(20px, 2.2vw, 36px);
+    padding: 4px 16px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); cursor: pointer;
+    animation: pop .3s ease-out;
+}
+@keyframes pop { from { transform: scale(.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(150px, 15vw, 260px), 1fr)); gap: 1.2vw; align-content: start; height: 100%; overflow: auto; padding-right: 250px; }
+.tile { background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; position: relative; }
+.tile .nm { font-family: "Gaegu", cursive; font-weight: 700; font-size: clamp(20px, 2vw, 34px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .dots { display: flex; gap: 4px; margin-top: 6px; }
+.tile .dots i { width: 100%; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .14); }
+.tile .dots i.on { background: var(--chalk); }
+.tile .last { position: absolute; right: 10px; top: 10px; font-weight: 800; font-size: clamp(14px, 1.4vw, 22px); color: var(--accent); }
+.tile.solved { border-color: var(--green); background: rgba(95, 208, 122, .18); }
+.tile.solved .last { color: var(--green); }
+.tile.failed { opacity: .55; }
+.corner { position: absolute; right: 2.4vw; bottom: 2.4vh; text-align: center; background: var(--panel); padding: 10px; border-radius: 14px; border: 1px solid var(--line); }
+.corner canvas { width: 170px; height: 170px; border-radius: 8px; display: block; image-rendering: pixelated; }
+.corner b { font-size: 26px; letter-spacing: .15em; color: var(--accent); }
+
+.resLeft { flex: 1.4; min-width: 0; display: flex; flex-direction: column; gap: 2vh; }
+.resRight { flex: 1; min-width: 0; }
+.answerLine { font-size: clamp(24px, 3vw, 48px); }
+.answerLine b { font-size: 1.8em; color: var(--accent); letter-spacing: .12em; }
+.podium { display: flex; gap: 1.4vw; align-items: flex-end; }
+.pod { flex: 1; text-align: center; background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 12px 8px; cursor: pointer; }
+.pod.sel { border-color: var(--accent); }
+.pod .medal { font-size: clamp(30px, 4vw, 64px); }
+.pod .nm { font-family: "Gaegu", cursive; font-weight: 700; font-size: clamp(22px, 2.6vw, 42px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pod .dt { color: var(--dim); font-size: clamp(13px, 1.3vw, 20px); }
+.pod.first { padding-top: 26px; padding-bottom: 20px; }
+.replay { flex: 1; min-height: 0; overflow: auto; }
+.replay h3 { margin: 0 0 8px; font-size: clamp(16px, 1.6vw, 26px); color: var(--dim); font-weight: 600; }
+.replay .steps { display: flex; flex-wrap: wrap; gap: 10px; }
+.step { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px 14px; font-size: clamp(18px, 2vw, 32px); }
+.step b { color: var(--accent); margin-left: 10px; }
+.scoreList { margin: 12px 0 0; padding: 0; list-style: none; font-size: clamp(18px, 2vw, 32px); max-height: 70vh; overflow: auto; }
+.scoreList li { display: flex; gap: 12px; padding: 6px 4px; border-bottom: 1px dashed var(--line); }
+.scoreList .rk { width: 2.2em; color: var(--dim); }
+.scoreList .nm { flex: 1; font-family: "Gaegu", cursive; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scoreList .pt { color: var(--accent); font-weight: 800; }
+
+/* ── 학생 ── */
+.bigEmoji { font-size: 84px; animation: bob 1.6s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-12px) rotate(12deg); } }
+.me { color: var(--accent); font-family: "Gaegu", cursive; font-size: 30px; font-weight: 700; margin: 0; }
+.playWrap { display: flex; flex-direction: column; height: 100%; max-width: 560px; margin: 0 auto; width: 100%; }
+.sTop { display: flex; justify-content: space-between; gap: 8px; padding: 12px 12px 6px; font-size: 14px; }
+.banner { margin: 6px 12px; padding: 14px; border-radius: 16px; text-align: center; background: rgba(95, 208, 122, .2); border: 2px solid var(--green); font-size: 20px; font-weight: 800; }
+.banner.fail { background: rgba(255, 107, 107, .16); border-color: var(--red); }
+.banner small { display: block; font-weight: 500; color: var(--dim); margin-top: 4px; font-size: 14px; }
+.history { flex: 1; min-height: 0; overflow: auto; padding: 4px 12px; display: flex; flex-direction: column-reverse; }
+.hrow { display: flex; align-items: center; gap: 12px; padding: 8px 6px; border-bottom: 1px dashed var(--line); }
+.hrow .no { width: 26px; color: var(--dim); font-size: 13px; text-align: right; }
+.hrow .g { font-size: 26px; font-weight: 800; letter-spacing: 4px; flex: 1; }
+.hrow .r { font-weight: 800; font-size: 17px; padding: 4px 12px; border-radius: 10px; background: var(--panel); }
+.hrow .r.s3 { background: var(--green); color: #06310f; }
+.kpad { background: rgba(0, 0, 0, .35); padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); height: auto; }
+.entry { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.entry #tries { width: 64px; color: var(--dim); font-size: 14px; }
+.slots { display: flex; gap: 8px; }
+.slots i { width: 46px; height: 50px; border-radius: 10px; border: 2px solid var(--line); background: rgba(255, 255, 255, .08); display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 26px; font-weight: 800; }
+.slots i.cur { border-color: var(--accent); }
+.keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.kcol { display: flex; flex-direction: column; gap: 3px; }
+.sw { height: 18px; display: flex; justify-content: center; align-items: center; cursor: pointer; }
+.sw i { width: 30px; height: 14px; border-radius: 7px; background: rgba(255, 255, 255, .22); position: relative; }
+.sw i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; transition: left .15s; }
+.sw.on i { background: var(--red); }
+.sw.on i::after { left: 18px; }
+.key { font: inherit; font-size: 24px; font-weight: 800; height: 46px; border-radius: 12px; border: 0; cursor: pointer; color: #1b1d22; background: linear-gradient(#f4f5f7, #d5d8de); box-shadow: 0 2px 0 rgba(0, 0, 0, .35); }
+.key:active { transform: translateY(1px); box-shadow: none; }
+.key.used { background: linear-gradient(#cfe4ff, #a9cdf5); color: #0d3f8a; }
+.key.out { background: linear-gradient(#b9bcc4, #9da1aa); color: rgba(0, 0, 0, .4); text-decoration: line-through; }
+.key.small { width: 56px; background: transparent; color: var(--chalk); box-shadow: none; font-size: 22px; }
+.key.submit { grid-column: 4; grid-row: 2 / span 2; height: auto; margin-top: 21px; background: linear-gradient(#49aef5, #1f7fd6); color: #fff; font-size: 17px; }
+.key.submit:disabled { background: linear-gradient(#aeb2ba, #8f939c); color: rgba(255, 255, 255, .7); }
+.keys.locked .key:not(.submit) { opacity: .45; }
+
+.countdown { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; z-index: 30; }
+.countdown span { font-family: "Gaegu", cursive; font-weight: 700; font-size: min(60vw, 60vh); color: var(--accent); animation: tick 1s ease-out infinite; }
+@keyframes tick { from { transform: scale(1.5); opacity: .2; } 30% { transform: scale(1); opacity: 1; } }
+.toast { position: fixed; left: 50%; bottom: 8vh; transform: translateX(-50%); background: rgba(0, 0, 0, .8); padding: 10px 18px; border-radius: 12px; z-index: 40; }
+#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
+
+/* ── 고정 교실: 내 교실 목록, QR 인쇄 ── */
+.myRooms { display: flex; flex-direction: column; gap: 10px; }
+.tTitle small { font-size: .6em; color: var(--accent); margin-left: .4em; }
+.hint { max-width: 46em; line-height: 1.5; }
+.printTitle, .printHint { display: none; }
+@media print {
+    body { background: #fff !important; color: #000; overflow: visible; }
+    .tbar, .rosterPane, #fx, .toast, .countdown { display: none !important; }
+    .screen, .tBody { position: static; display: block; padding: 0; }
+    .qrPane { margin: 8vh auto 0; gap: 18px; }
+    #qrBig { height: 150mm; border: 0; }
+    .printTitle { display: block; font-size: 34pt; color: #000; }
+    .printHint { display: block; font-size: 16pt; color: #333; }
+    .codeLine { font-size: 26pt; color: #000; }
+    .codeLine b { color: #000; }
+    .urlLine { color: #333; font-size: 12pt; }
+}
