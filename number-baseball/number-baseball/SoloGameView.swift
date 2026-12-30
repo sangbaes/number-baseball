@@ -22,6 +22,7 @@ struct SoloGameView: View {
 
     // Leaderboard name prompt
     @State private var showNamePrompt = false
+    @State private var resultAfterNamePrompt = false
     @State private var nameInput: String = ""
     @State private var pendingLeaderboardAttempts: Int = 0
 
@@ -126,6 +127,12 @@ struct SoloGameView: View {
         } message: {
             Text(loc.t("leaderboard.nameMessage"))
         }
+        .onChange(of: showNamePrompt) { shown in
+            if !shown, resultAfterNamePrompt {
+                resultAfterNamePrompt = false
+                showResultModal = true
+            }
+        }
         .onAppear {
             GameAnalytics.screenView("solo_game")
             GameAnalytics.soloGameStarted()
@@ -160,28 +167,36 @@ struct SoloGameView: View {
                 resultDetail = loc.t("solo.winDetail", attempts, answer)
                 resultShareText = "\(loc.t("share.soloWin", attempts))\n\(AppConfig.appStoreURL)"
                 GameAnalytics.soloGameWon(attempts: attempts)
-                if answerRevealed {
-                    showResultModal = true
-                } else {
-                    // 불꽃놀이를 먼저 보여 주고 결과 창을 띄운다
-                    celebration += 1
-                    resultPending = true
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                        resultPending = false
-                        showResultModal = true
-                    }
-                }
-
                 // Submit to leaderboard if excellent score
                 // 정답 보기를 쓴 판은 리더보드에 올리지 않는다
+                var needsName = false
                 if !answerRevealed, attempts <= LeaderboardService.soloExcellentThreshold {
                     let savedName = UserDefaults.standard.string(forKey: "playerName") ?? ""
                     if savedName.isEmpty {
                         pendingLeaderboardAttempts = attempts
                         nameInput = ""
-                        showNamePrompt = true
+                        needsName = true
                     } else {
                         leaderboard.submitSoloScore(attempts: attempts, displayName: savedName)
+                    }
+                }
+
+                if answerRevealed {
+                    showResultModal = true
+                } else {
+                    // 불꽃놀이를 먼저 보여 주고 결과 창을 띄운다.
+                    // 이름을 물어야 하면 이름 창을 먼저 띄우고, 그 창이 닫힌 뒤 결과 창을 띄운다
+                    // (둘을 겹쳐 띄우면 결과 창이 이름 창을 닫아 버린다).
+                    celebration += 1
+                    resultPending = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        resultPending = false
+                        if needsName {
+                            resultAfterNamePrompt = true
+                            showNamePrompt = true
+                        } else {
+                            showResultModal = true
+                        }
                     }
                 }
             } else if attempts >= maxAttempts {
