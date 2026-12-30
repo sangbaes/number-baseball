@@ -698,6 +698,7 @@ struct RoomFlowView: View {
         ForEach(pairedRows, id: \.idx) { row in
           let displayNum = svc.gameMode == "turn" ? row.idx : row.idx + 1
           pairedGuessRow(number: displayNum, my: row.my, opp: row.opp)
+            .listRowBackground(Color.clear)
         }
       }
     }
